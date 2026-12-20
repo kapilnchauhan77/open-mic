@@ -1,0 +1,10 @@
+#!/bin/bash
+# Stand-in for the hex CLI: keeps dictation_processing.default_mode in $FAKE_HEX_STATE.
+STATE="${FAKE_HEX_STATE:?}"
+if [ "$1 $2" = "settings get" ]; then
+  printf '{"version":6,"status":"settings","settings":[{"key":"%s","value":%s}]}\n' "$3" "$(cat "$STATE")"
+elif [ "$1 $2" = "settings set" ]; then
+  printf '%s' "$4" > "$STATE"
+elif [ "$1 $2" = "vocabulary list" ]; then
+  echo '{"entries":[{"term":"Zorblax"}]}'
+fi

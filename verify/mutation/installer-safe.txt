@@ -1,0 +1,21 @@
+$ /usr/bin/python3 -m unittest discover -s tests -p test_install.py
+mutate installer-safe
+files install.sh
+planted 6 edits from the list you wrote.
+killed    6. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     6 of 6 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    install.sh:74  edit: config with the token is world-readable. exit 1
+  killed    install.sh:66  edit: values pasted unescaped. exit 1
+  killed    install.sh:46  edit: user's word list overwritten. exit 1
+  killed    install.sh:50  edit: token regenerated on every install. exit 1
+  killed    install.sh:82  edit: existing config not backed up. exit 1
+  killed    install.sh:53  edit: token file world-readable. exit 1

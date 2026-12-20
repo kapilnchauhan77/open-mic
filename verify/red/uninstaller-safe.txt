@@ -1,0 +1,21 @@
+# made by 100x verify mutate
+# command: /usr/bin/python3 -m unittest discover -s tests -p test_install.py
+# defect: uninstall.sh:36 edit: earlier config not restored
+# exit: 1
+# digest: 719a53c6f104ccd8
+FAIL  uninstaller-safe. a planted defect made the check fail at uninstall.sh:36: edit: earlier config not restored (exit 1)
+......E
+======================================================================
+ERROR: test_uninstall_removes_open_mic_and_keeps_the_rest (test_install.InstallAndUninstall)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<project>/tests/test_install.py", line 105, in test_uninstall_removes_open_mic_and_keeps_the_rest
+    self.assertEqual(self.read("hex.config.ts"), "old")
+  File "<project>/tests/test_install.py", line 37, in read
+    with open(os.path.join(self.dir, name)) as f:
+FileNotFoundError: [Errno 2] No such file or directory: '<tmp>/open mic home vx1n8km3/.config/hex/hex.config.ts'
+
+----------------------------------------------------------------------
+Ran 7 tests in 4.477s
+
+FAILED (errors=1)

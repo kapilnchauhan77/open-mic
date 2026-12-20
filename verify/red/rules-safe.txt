@@ -1,0 +1,23 @@
+# made by 100x verify mutate
+# command: /usr/bin/python3 -m unittest discover -s tests -p test_cleanup_rules.py
+# defect: src/cleanup_rules.py:30 edit: stutter rule collapses knock knock
+# exit: 1
+# digest: c1fbd097f29380bd
+FAIL  rules-safe. a planted defect made the check fail at src/cleanup_rules.py:30: edit: stutter rule collapses knock knock (exit 1)
+..................................
+======================================================================
+FAIL: test_cases (test_cleanup_rules.NeverRewrittenWrongly) (raw='Knock knock who is there')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<project>/tests/test_cleanup_rules.py", line 215, in test_cases
+    self.assertEqual(out.rstrip("."), raw.rstrip("."))
+AssertionError: 'Knock who is there' != 'Knock knock who is there'
+- Knock who is there
++ Knock knock who is there
+?       ++++++
+
+
+----------------------------------------------------------------------
+Ran 35 tests in 0.017s
+
+FAILED (failures=1)

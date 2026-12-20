@@ -1,0 +1,30 @@
+$ /usr/bin/python3 -m unittest discover -s tests -p test_cleanup_rules.py
+mutate rules-safe
+files src/cleanup_rules.py
+planted 15 edits from the list you wrote.
+killed    15. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     15 of 15 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    src/cleanup_rules.py:30  edit: stutter rule collapses knock knock. exit 1
+  killed    src/cleanup_rules.py:31  edit: stutter rule collapses repeated number words. exit 1
+  killed    src/cleanup_rules.py:163  edit: delete that / remove that treated as commands. exit 1
+  killed    src/cleanup_rules.py:168  edit: cut that inside a sentence treated as a command. exit 1
+  killed    src/cleanup_rules.py:261  edit: bare no counts as a correction. exit 1
+  killed    src/cleanup_rules.py:284  edit: or-choices treated as corrections. exit 1
+  killed    src/cleanup_rules.py:208  edit: possessive + punctuation noun converted. exit 1
+  killed    src/cleanup_rules.py:226  edit: question mark converted mid-sentence. exit 1
+  killed    src/cleanup_rules.py:350  edit: number words in sentences become lists. exit 1
+  killed    src/cleanup_rules.py:344  edit: lists without clear structure built. exit 1
+  killed    src/cleanup_rules.py:130  edit: ER removed as a hesitation. exit 1
+  killed    src/cleanup_rules.py:244  edit: full stop after a time is lost. exit 1
+  killed    src/cleanup_rules.py:384  edit: misheard words not sent to Claude. exit 1
+  killed    src/cleanup_rules.py:399  edit: ambiguous lists not sent to Claude. exit 1
+  killed    src/cleanup_rules.py:402  edit: leftover fillers and corrections not sent to Claude. exit 1

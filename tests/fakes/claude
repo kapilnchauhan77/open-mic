@@ -1,0 +1,15 @@
+#!/usr/bin/python3
+# Stand-in for the claude CLI in stream-json mode: answers each message with
+# <final>CLAUDE: text</final>, so tests can tell a Claude reply from a rules reply.
+# From the second message on it answers "CLAUDE#n:", so a test can see that a
+# worker was reused instead of replaced.
+import json, re, sys
+turn = 0
+for line in sys.stdin:
+    try:
+        msg = json.loads(line)
+    except ValueError:
+        continue
+    turn += 1
+    text = re.sub(r"</?transcript>", "", msg["message"]["content"]).strip()
+    print(json.dumps({"type": "result", "is_error": False, "result": f"<final>CLAUDE{'' if turn == 1 else '#' + str(turn)}: {text}</final>"}), flush=True)

@@ -1,0 +1,21 @@
+$ /usr/bin/python3 -m unittest discover -s tests -p test_server.py
+mutate service-contract
+files src/open-mic-server.py
+planted 6 edits from the list you wrote.
+killed    6. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     6 of 6 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    src/open-mic-server.py:180  edit: token not checked. exit 1
+  killed    src/open-mic-server.py:189  edit: flagged text never goes to Claude. exit 1
+  killed    src/open-mic-server.py:169  edit: Hex vocabulary ignored. exit 1
+  killed    src/open-mic-server.py:139  edit: used workers are not replaced. exit 1
+  killed    src/open-mic-server.py:77  edit: turn count never rises, so a worker is reused. exit 1
+  killed    src/open-mic-server.py:191  edit: rules reply loses its <final> block. exit 1

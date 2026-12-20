@@ -1,0 +1,27 @@
+# made by 100x verify mutate
+# command: /usr/bin/python3 -m unittest discover -s tests -p test_install.py
+# defect: install.sh:74 edit: config with the token is world-readable
+# exit: 1
+# digest: 41c6dcd568fce46c
+FAIL  installer-safe. a planted defect made the check fail at install.sh:74: edit: config with the token is world-readable (exit 1)
+..F.F..
+======================================================================
+FAIL: test_install_writes_a_working_private_config (test_install.InstallAndUninstall)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<project>/tests/test_install.py", line 53, in test_install_writes_a_working_private_config
+    self.assertEqual(mode & 0o077, 0, secret)
+AssertionError: 36 != 0 : hex.config.ts
+
+======================================================================
+FAIL: test_token_stays_private_when_a_readable_config_existed (test_install.InstallAndUninstall)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<project>/tests/test_install.py", line 75, in test_token_stays_private_when_a_readable_config_existed
+    self.assertEqual(stat.S_IMODE(os.stat(path).st_mode) & 0o077, 0)
+AssertionError: 36 != 0
+
+----------------------------------------------------------------------
+Ran 7 tests in 4.599s
+
+FAILED (failures=2)

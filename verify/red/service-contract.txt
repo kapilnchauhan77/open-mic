@@ -1,0 +1,19 @@
+# made by 100x verify mutate
+# command: /usr/bin/python3 -m unittest discover -s tests -p test_server.py
+# defect: src/open-mic-server.py:180 edit: token not checked
+# exit: 1
+# digest: 98fc42bc4cb92645
+FAIL  service-contract. a planted defect made the check fail at src/open-mic-server.py:180: edit: token not checked (exit 1)
+....F
+======================================================================
+FAIL: test_wrong_token_is_refused (test_server.Service)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<project>/tests/test_server.py", line 68, in test_wrong_token_is_refused
+    self.post("Hello there.", token="wrong")
+AssertionError: HTTPError not raised
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.839s
+
+FAILED (failures=1)
