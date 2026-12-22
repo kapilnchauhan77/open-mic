@@ -1,15 +1,127 @@
 #!/usr/bin/python3
-# Stand-in for the claude CLI in stream-json mode: answers each message with
-# <final>CLAUDE: text</final>, so tests can tell a Claude reply from a rules reply.
-# From the second message on it answers "CLAUDE#n:", so a test can see that a
-# worker was reused instead of replaced.
-import json, re, sys
-turn = 0
-for line in sys.stdin:
+"""Stand-in for the claude CLI. It never talks to Anthropic.
+
+With --input-format stream-json it answers each message with
+<final>CLAUDE: text</final>, so a test can tell a Claude reply from a rules reply.
+From the second message on it answers "CLAUDE#n:", so a test can see that a
+worker was reused. Without that option it reads one dictation from stdin and
+prints <final>CLI: text</final>, like `claude -p`.
+
+A test makes it fail by writing $HOME/fake-claude.json:
+  {"start": "exit", "text": ...}   print text to stderr and exit 1 at once
+  {"answer": "hang"}               never answer
+  {"answer": "refuse", "text": ..} report an error
+  {"answer": "say", "text": ...}   answer with exactly this text
+  {"answer": "die", "text": ...}   print text to stderr and exit 1 without an answer
+  {"answer": "flood"}              keep printing other events, never an answer
+  {"answer": "bad-bytes"}          print invalid UTF-8, then a normal answer
+  {"answer": "deaf"}               never read its input (set before the start)
+{"ready": false} keeps it from saying that it is ready.
+"delay" waits before answering, "start-delay" before reading, and "times": n
+makes only the next n answers fail. {text} in a text stands for the dictation.
+{"sign-in": path} makes it refuse every dictation unless that file existed at its start.
+Every start and every dictation is added to $HOME/fake-claude.log, and its
+arguments and messages, as JSON, to $HOME/fake-claude.seen, if
+$HOME/fake-claude.json exists.
+"""
+import json
+import os
+import re
+import sys
+import time
+
+CONTROL = os.path.join(os.environ.get("HOME", "/nonexistent"), "fake-claude.json")
+STREAM = "--input-format" in sys.argv
+
+
+def control():
     try:
-        msg = json.loads(line)
-    except ValueError:
-        continue
-    turn += 1
-    text = re.sub(r"</?transcript>", "", msg["message"]["content"]).strip()
-    print(json.dumps({"type": "result", "is_error": False, "result": f"<final>CLAUDE{'' if turn == 1 else '#' + str(turn)}: {text}</final>"}), flush=True)
+        with open(CONTROL) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def note(what):
+    if os.path.exists(CONTROL):
+        with open(CONTROL[:-len("json")] + "log", "a") as f:
+            f.write(f"{what} {os.getpid()} {'stream' if STREAM else 'cli'} PATH={os.environ.get('PATH')}\n")
+
+
+def seen(what):
+    if os.path.exists(CONTROL):
+        with open(CONTROL[:-len("json")] + "seen", "a") as f:
+            f.write(json.dumps(what) + "\n")
+
+
+def reply(text, error=False):
+    if STREAM:
+        print(json.dumps({"type": "result", "is_error": error, "result": text}), flush=True)
+    else:
+        print(text, flush=True)
+        if error:
+            sys.exit(1)
+
+
+def answer(said, turn):
+    plan = control()
+    kind = plan.get("answer", "ok")
+    if "times" in plan:
+        if plan["times"] < 1:
+            kind = "ok"
+        else:
+            with open(CONTROL + ".new", "w") as f:
+                json.dump(dict(plan, times=plan["times"] - 1), f)
+            os.replace(CONTROL + ".new", CONTROL)
+    note("ask")
+    text = plan.get("text", "").replace("{text}", said)
+    time.sleep(plan.get("delay", 0))
+    if kind == "hang":
+        time.sleep(600)
+    elif kind == "flood":
+        while True:
+            print('{"type": "system"}', flush=True)
+    elif kind == "die":
+        print(text, file=sys.stderr, flush=True)
+        sys.exit(1)
+    elif not SIGNED_IN:
+        reply("Not logged in · Please run /login", error=True)
+    elif kind == "refuse":
+        reply(text, error=True)
+    elif kind == "say":
+        reply(text)
+    else:
+        if kind == "bad-bytes":
+            sys.stdout.buffer.write(b"\xff\xfe\n")
+            sys.stdout.buffer.flush()
+        name = "CLI" if not STREAM else "CLAUDE" if turn == 1 else f"CLAUDE#{turn}"
+        reply(f"<final>{name}: {said}</final>")
+
+
+def words(content):
+    return re.sub(r"</?transcript>", "", content).strip()
+
+
+plan = control()
+SIGNED_IN = os.path.exists(plan.get("sign-in", "/"))
+note("start")
+seen(sys.argv[1:])
+if plan.get("start") == "exit":
+    print(plan.get("text", ""), file=sys.stderr, flush=True)
+    sys.exit(1)
+time.sleep(plan.get("start-delay", 0))
+if plan.get("answer") == "deaf":
+    time.sleep(600)
+if STREAM:
+    turn = 0
+    for line in sys.stdin:
+        message = json.loads(line)
+        if message["type"] == "control_request":
+            if plan.get("ready", True):
+                print(json.dumps({"type": "control_response", "response": {"subtype": "success"}}), flush=True)
+            continue
+        turn += 1
+        seen(message)
+        answer(words(message["message"]["content"]), turn)
+else:
+    answer(words(sys.stdin.read()), 1)

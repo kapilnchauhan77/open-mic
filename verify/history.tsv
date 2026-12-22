@@ -18,3 +18,19 @@ ts	id	event	commit	hash	note	result
 2026-12-20T18:19:51Z	rules-safe	mutate	no-commit	d50f01847c24c86a	killed 15, survived 0, invalid 0. 15 planted. Report in verify/mutation/rules-safe.txt	killed 15 of 15
 2026-12-20T18:19:59Z	installer-safe	amend	no-commit	866552b8a69f145b	was {"property":"install keeps the token private, fills every placeholder exactly for any folder name, backs up and keeps the user's files and token; uninstall removes Open Mic, restores the earlier config and removes only the open-mic transformation","covers":"install.sh","command":"/usr/bin/python3 -m unittest discover -s tests -p test_install.py","level":"sampled"} evidence: uninstall moved to uninstaller-safe	unchecked
 2026-12-20T18:20:00Z	installer-safe	run	no-commit	866552b8a69f145b	exit 0, 4.1 s	holds
+2026-12-22T21:54:29Z	waived-bench-benchmark-py	waive	4829a65		A measuring script. It prints times and makes no promise that the product depends on.	waived
+2026-12-22T21:54:30Z	hex-config	add	4829a65	e25ed3c0551a23b2	The Hex config pastes the service's answer, falls back to the local rules when the service fails, never loses flagged text, stays under Hex's limit, and throws without the dictation when nothing works	unchecked
+2026-12-22T22:07:38Z	rules-safe	run	4829a65	9128d923811cc98e	exit 0, 5.7 s	holds
+2026-12-22T22:07:45Z	hex-config	run	4829a65	e25ed3c0551a23b2	exit 0, 42 s	holds
+2026-12-22T22:08:28Z	installer-safe	run	4829a65	b0a23bf090645b41	exit 0, 388.2 s	holds
+2026-12-22T22:14:58Z	uninstaller-safe	run	4829a65	02ae77a2512e660b	exit 0, 319.2 s	holds
+2026-12-22T22:20:18Z	service-contract	run	4829a65	21e27b03fb5fb9ff	exit 0, 189.5 s	holds
+2026-12-22T22:27:35Z	hex-config	mutate	4829a65	e25ed3c0551a23b2	killed 7, survived 1, invalid 0. 8 planted of 31 possible, seed 1. Report in verify/mutation/hex-config.txt	killed 7 of 8
+2026-12-22T22:32:52Z	rules-safe	sync	4829a65	9128d923811cc98e	Read the rewrite: rules that are not sure keep the words and flag them. 92 tests pass.	holds
+2026-12-22T22:32:53Z	service-contract	sync	4829a65	21e27b03fb5fb9ff	Read the rewrite: deadline, Codex as second model, pauses after failures, answer checks, masked log. All service tests pass.	holds
+2026-12-22T22:32:54Z	installer-safe	sync	4829a65	b0a23bf090645b41	Read the rewrite: checks first, puts the old version back on failure, keeps earlier choices. Tests pass.	holds
+2026-12-22T22:32:54Z	uninstaller-safe	sync	4829a65	02ae77a2512e660b	Read the rewrite: removes only Open Mic's files and step, restores the newest backup. Tests pass.	holds
+2026-12-22T22:51:40Z	rules-safe	run	4829a65	8eb1354170ff9f38	exit 0, 1.8 s	holds
+2026-12-22T22:51:42Z	service-contract	run	4829a65	02a3c750e591b88d	exit 0, 180.3 s	holds
+2026-12-22T22:55:04Z	rules-safe	sync	4829a65	8eb1354170ff9f38	Asides before a cut command, character lists and more corrections are flagged; tests added, all pass	holds
+2026-12-22T22:55:05Z	service-contract	sync	4829a65	02a3c750e591b88d	Lost-sentence check compares telling words only and checks what follows the command; key pattern narrower; tests added, all pass	holds

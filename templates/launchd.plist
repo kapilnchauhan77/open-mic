@@ -17,11 +17,23 @@
     <string>__PORT__</string>
     <key>OPEN_MIC_CLAUDE</key>
     <string>__CLAUDE__</string>
+    <key>OPEN_MIC_CODEX</key>
+    <string>__CODEX__</string>
+    <key>OPEN_MIC_HEX</key>
+    <string>__HEX__</string>
+    <key>OPEN_MIC_PATH</key>
+    <string>__WORKER_PATH__</string>
   </dict>
   <key>RunAtLoad</key>
   <true/>
   <key>KeepAlive</key>
   <true/>
+  <!-- Wait this many seconds before starting again after a crash. -->
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+  <!-- A person is waiting for the text, so macOS must not slow the job down. -->
+  <key>ProcessType</key>
+  <string>Interactive</string>
   <key>StandardErrorPath</key>
   <string>__LOG__</string>
 </dict>

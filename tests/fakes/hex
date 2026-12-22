@@ -1,10 +1,23 @@
 #!/bin/bash
-# Stand-in for the hex CLI: keeps dictation_processing.default_mode in $FAKE_HEX_STATE.
+# Stand-in for the hex CLI. Keeps dictation_processing.default_mode in $FAKE_HEX_STATE
+# and dictation_processing.modes in $FAKE_HEX_STATE.modes, and lists its calls in
+# $FAKE_HEX_STATE.calls. FAKE_HEX_CLOSED=1 answers like a Hex that is not running,
+# and FAKE_HEX_REFUSES=1 refuses every settings change.
 STATE="${FAKE_HEX_STATE:?}"
+echo "$1 $2 $3" >> "$STATE.calls"
+if [ -n "${FAKE_HEX_CLOSED:-}" ]; then
+  echo '{"version":6,"status":"error","error":{"code":"not-running","message":"Hex is not running"}}'
+  exit 3
+fi
+case "$3" in
+  dictation_processing.modes) FILE="$STATE.modes" ;;
+  *) FILE="$STATE" ;;
+esac
 if [ "$1 $2" = "settings get" ]; then
-  printf '{"version":6,"status":"settings","settings":[{"key":"%s","value":%s}]}\n' "$3" "$(cat "$STATE")"
+  printf '{"version":6,"status":"settings","settings":[{"key":"%s","value":%s}]}\n' "$3" "$(cat "$FILE" 2>/dev/null || echo '[]')"
 elif [ "$1 $2" = "settings set" ]; then
-  printf '%s' "$4" > "$STATE"
+  if [ -n "${FAKE_HEX_REFUSES:-}" ]; then echo "Hex refused the change" >&2; exit 1; fi
+  printf '%s' "$4" > "$FILE"
 elif [ "$1 $2" = "vocabulary list" ]; then
   echo '{"entries":[{"term":"Zorblax"}]}'
 fi

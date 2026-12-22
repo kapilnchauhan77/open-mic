@@ -1,0 +1,27 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24  # runs the Hex config's TypeScript directly
+      - name: Check the shell scripts
+        run: |
+          bash -n install.sh
+          bash -n uninstall.sh
+      - name: Run the tests
+        run: /usr/bin/python3 -m unittest discover -s tests -v
+      - name: Run the rules benchmark
+        run: /usr/bin/python3 bench/benchmark.py --rules-only

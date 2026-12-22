@@ -1,0 +1,103 @@
+#!/usr/bin/python3
+"""Stand-in for `codex app-server`. It never talks to OpenAI.
+
+It answers a dictation with <final>CODEX: text</final>. A test makes it fail by
+writing $HOME/fake-codex.json:
+  {"start": "exit", "text": ...}    print text to stderr and exit 1 at once
+  {"start": "refuse", "text": ...}  answer thread/start with an error
+  {"answer": "hang"}                never answer
+  {"answer": "refuse", "text": .., "info": ..}  report an error with this codexErrorInfo and end the turn
+  {"answer": "reconnect", "text": .., "info": ..}  report such an error, say that it tries again, then answer
+  {"answer": "failed", "text": ..}  end the turn as failed, without an error event
+  {"answer": "say", "text": ...}    answer with exactly this text
+  {"answer": "die", "text": ...}    print text to stderr and exit 1 without an answer
+"delay" waits before answering and "start-delay" before reading. {text} stands
+for the dictation. Starts and dictations are added to $HOME/fake-codex.log, and
+the settings of each conversation and question, as JSON, to $HOME/fake-codex.seen.
+"""
+import json
+import os
+import re
+import sys
+import time
+
+HOME = os.environ["HOME"]
+
+
+def control():
+    try:
+        with open(os.path.join(HOME, "fake-codex.json")) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def note(what):
+    with open(os.path.join(HOME, "fake-codex.log"), "a") as f:
+        f.write(f"{what} {os.getpid()} CODEX_HOME={os.environ.get('CODEX_HOME')}\n")
+
+
+def seen(message):
+    with open(os.path.join(HOME, "fake-codex.seen"), "a") as f:
+        f.write(json.dumps(message) + "\n")
+
+
+def say(**message):
+    print(json.dumps(message), flush=True)
+
+
+def die(text):
+    print(text, file=sys.stderr, flush=True)
+    sys.exit(1)
+
+
+def turn(said):
+    plan = control()
+    kind = plan.get("answer", "ok")
+    text = plan.get("text", "").replace("{text}", said)
+    note("ask")
+    error = {"message": text, "codexErrorInfo": plan.get("info")}
+    if kind == "reconnect":
+        say(method="error", params={"error": error, "willRetry": True, "threadId": "t", "turnId": "1"})
+    time.sleep(plan.get("delay", 0))
+    if kind == "hang":
+        time.sleep(600)
+    if kind == "die":
+        die(text)
+    if kind == "refuse":
+        say(method="error", params={"error": error, "willRetry": False, "threadId": "t", "turnId": "1"})
+    elif kind == "failed":
+        say(method="turn/completed", params={"threadId": "t", "turn": {"status": "failed", "error": error}})
+    else:
+        answer = text if kind == "say" else f"<final>CODEX: {said}</final>"
+        say(method="item/started", params={"item": {"type": "agentMessage", "text": ""}})
+        say(method="item/completed", params={"item": {"type": "agentMessage", "text": answer}})
+        say(method="turn/completed", params={"threadId": "t", "turn": {"status": "completed", "error": None}})
+
+
+assert sys.argv[1:] == ["app-server"], sys.argv
+note("start")
+if control().get("start") == "exit":
+    die(control().get("text", ""))
+time.sleep(control().get("start-delay", 0))
+greeted = False
+for line in sys.stdin:
+    message = json.loads(line)
+    seen(message)
+    method, params = message["method"], message.get("params", {})
+    if method == "initialize":
+        assert params["capabilities"]["experimentalApi"] is True
+        say(id=message["id"], result={})
+    elif method == "initialized":
+        greeted = True
+    elif method == "thread/start":
+        assert greeted and params["ephemeral"] and params["sandbox"] == "read-only" and params["approvalPolicy"] == "never"
+        assert "<final>" in params["baseInstructions"]
+        if control().get("start") == "refuse":
+            say(id=message["id"], error={"code": -32600, "message": control().get("text", "")})
+        else:
+            say(id=message["id"], result={"thread": {"id": "t"}})
+    elif method == "turn/start":
+        assert params["threadId"] == "t"
+        say(id=message["id"], result={"turn": {"id": "1"}})
+        turn(re.sub(r"</?transcript>", "", params["input"][0]["text"]).strip())

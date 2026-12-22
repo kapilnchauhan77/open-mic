@@ -1,0 +1,93 @@
+#!/usr/bin/python3
+"""Stand-in for launchctl. Keeps its state in $FAKE_LAUNCHCTL_DIR and never talks
+to launchd. `bootstrap` starts the program named in the plist, with launchd's bare
+environment. It refuses anything that could be the live Open Mic: a plist outside
+the temporary home folder, or port 47821.
+
+Switches, both optional files in $FAKE_LAUNCHCTL_DIR holding a number:
+  fail-bootstrap  how many more bootstrap calls fail
+  linger          how many print calls still see the job after a bootout
+"""
+import os
+import plistlib
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+STATE = os.environ["FAKE_LAUNCHCTL_DIR"]
+HOME = os.environ["HOME"]
+FAKES = os.path.dirname(os.path.abspath(__file__))
+if not os.path.realpath(HOME).startswith(os.path.realpath(tempfile.gettempdir())):
+    sys.exit("stand-in launchctl: HOME is not a temporary folder")
+
+
+def path(name):
+    return os.path.join(STATE, name)
+
+
+def count_down(name):
+    """True while the number in the switch file is above zero, and lowers it."""
+    try:
+        with open(path(name)) as f:
+            left = int(f.read())
+    except (OSError, ValueError):
+        return False
+    with open(path(name), "w") as f:
+        f.write(str(left - 1))
+    return left > 0
+
+
+def bootstrap(plist):
+    if count_down("fail-bootstrap") or os.path.exists(path("loaded")) or os.path.exists(path("closing")):
+        sys.exit("Bootstrap failed: 5: Input/output error")
+    if not os.path.realpath(plist).startswith(os.path.realpath(HOME) + os.sep):
+        sys.exit("stand-in launchctl: the plist is not in the temporary home folder")
+    with open(plist, "rb") as f:
+        job = plistlib.load(f)
+    if job["EnvironmentVariables"]["OPEN_MIC_PORT"] == "47821":
+        sys.exit("stand-in launchctl: port 47821 belongs to the live service")
+    # launchd's own PATH, with the stand-ins in front so that nothing can reach the real hex.
+    env = {"PATH": FAKES + ":/usr/bin:/bin:/usr/sbin:/sbin", "HOME": HOME, "USER": "tester",
+           "OPEN_MIC_NOTIFIER": "off", "FAKE_HEX_STATE": os.environ["FAKE_HEX_STATE"]}
+    env.update(job["EnvironmentVariables"])
+    with open(job["StandardErrorPath"], "a") as log:
+        proc = subprocess.Popen(job["ProgramArguments"], env=env, cwd="/", stderr=log,
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                start_new_session=True)
+    with open(path("loaded"), "w") as f:
+        f.write(str(proc.pid))
+
+
+def bootout():
+    if not os.path.exists(path("loaded")):
+        sys.exit("Boot-out failed: 3: No such process")
+    with open(path("loaded")) as f:
+        pid = int(f.read())
+    try:
+        os.killpg(pid, signal.SIGTERM)  # the group: the service and its claude stand-ins
+        for _ in range(50):
+            os.killpg(pid, 0)
+            time.sleep(0.1)
+        os.killpg(pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):  # the group is gone
+        pass
+    os.rename(path("loaded"), path("closing"))
+
+
+os.makedirs(STATE, exist_ok=True)
+with open(path("calls"), "a") as f:
+    f.write(" ".join(sys.argv[1:]) + "\n")
+command = sys.argv[1]
+if command == "bootstrap":
+    bootstrap(sys.argv[3])
+elif command == "bootout":
+    bootout()
+elif command == "print":
+    if os.path.exists(path("closing")) and not count_down("linger"):
+        os.remove(path("closing"))
+    if not os.path.exists(path("loaded")) and not os.path.exists(path("closing")):
+        sys.exit("Could not find service")
+else:
+    sys.exit("stand-in launchctl: unknown command " + command)
