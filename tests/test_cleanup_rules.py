@@ -1,6 +1,7 @@
 """Run from the repository root: python3 -m unittest discover -s tests"""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -557,6 +558,30 @@ class Corrected(unittest.TestCase):
             ("Every 3 PM session is full.", "Every 3 pm session is full."),
         ])
 
+    def test_the_comma_stays_when_a_new_clause_follows_the_filler(self):
+        for text, expected in (
+                ("Hi Sam, how are you, um, did you get my email?", "Hi Sam, how are you, did you get my email?"),
+                ("How are you, like, did you sleep well?", "How are you, did you sleep well?"),
+                ("How are you, um, today?", "How are you today?"),
+                ("What do you, um, think?", "What do you think?"),
+                ("Put it, um, on the list.", "Put it on the list."),
+                ("I sent it to you, um, by the way, the meeting moved.", "I sent it to you, by the way, the meeting moved."),
+                ("I don't think I can, um, maybe later.", "I don't think I can, maybe later."),
+                ("They are, uh, still here.", "They are still here."),
+                ("One of, um, the best ones.", "One of the best ones."),
+                ("Two steps: one, um, open the app, two, um, log in.", "Two steps:\n1. Open the app\n2. Log in")):
+            self.assertEqual(clean(text), (expected, []))
+        for text in ("I tried it, um, in Chrome it works.", "Where are you from, um, I'm from Rome.",
+                     "It wasn't, um, Dana did it.", "Can you, um, Tom is waiting.", "I wouldn't, um, too risky.",
+                     "What are you thinking of, um, the blue one?"):
+            self.assertEqual(clean(text), (re.sub(r" um,", "", text), ["hesitation"]))
+
+    def test_doubled_contractions_and_a_spoken_comma_before_and(self):
+        for text, expected in (("It's it's not working.", "It's not working."), ("I, I don't know.", "I don't know."),
+                               ("I'm tired comma but I'll finish it", "I'm tired, but I'll finish it."),
+                               ("Is 3 p.m. OK with you?", "Is 3 pm OK with you?")):
+            self.assertEqual(clean(text), (expected, []))
+
     def test_a_new_line_after_an_everyday_space_or_quote_still_works(self):
         for text, expected in (
                 ("Thanks for the quote, new paragraph, and we will come back to you.",
@@ -1035,6 +1060,9 @@ class FlaggedAndUntouched(unittest.TestCase):
         ("The release is on Monday. That's not right, scratch that. We release on Wednesday.", "ambiguous-cut"),
         ("The launch is in March. That's wrong. Scratch that. We ship in April.", "ambiguous-cut"),
         ("Invite Peter to the party. I changed my mind, scratch that. Ask Julia to come.", "ambiguous-cut"),
+        ("The launch is in March. That's not what I meant. Scratch that. We launch in May.", "ambiguous-cut"),
+        ("The launch is in March. I messed up, scratch that. We launch in May.", "ambiguous-cut"),
+        ("Allow letters, new line, digits, and spaces.", "layout"),
         # "So cut that", "but forget that": said to the reader.
         ("The travel budget is too high, so cut that. We need to save money.", "ambiguous-cut"),
         ("He was rude to me, but forget that. We won the deal.", "ambiguous-cut"),

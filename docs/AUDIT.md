@@ -14,8 +14,8 @@ An audit of every file in this repository, made on 20 to 23 December 2026 on an 
 1. A first audit of the published version, file by file.
 2. A second review of the rewritten version.
 3. A third review of the fixes, each by an agent that had not written them.
-4. A release check by three agents that had not seen the earlier work, a review of the service by a model of another maker, and a last check of those fixes by two more agents.
-5. 277 automated tests. They use stand-ins for Hex, launchd, Claude and Codex.
+4. A release check by three agents that had not seen the earlier work, a review of the service by a model of another maker, a check of those fixes by two more agents, and a comparison with the published version by two others.
+5. 279 automated tests. They use stand-ins for Hex, launchd, Claude and Codex.
 6. Dictations sent to the real Claude and the real Codex.
 
 ## Benchmarks
@@ -71,7 +71,7 @@ A dictation in the first second after the service starts got the text of the rul
 ## Known limits
 
 - Of 182 real dictations, 38% needed a model. The others were cleaned by the rules alone.
-- Nobody reviewed the last round of fixes (L-F5 to L-F9) again. They have tests.
+- Nobody reviewed the last round of fixes (L-G1 to L-G5) again. They have tests, and all 2,253 dictations of the earlier checks were compared once more.
 - A model's answer that wrongly drops a sentence is caught only if that sentence has a word that no other sentence has. In a test with hard cases, 7 of 59 such answers got through.
 - After three uncertain dictations in quick succession, the next one may wait for a new Claude or go to Codex.
 - The first dictation after a long sleep or right after login may get only the rules.
@@ -334,7 +334,7 @@ A different agent checked each set of fixes.
 
 ## Release check: problems in the finished version
 
-Three agents who had not seen the earlier work checked the finished version, and a model of another maker (Codex) reviewed the service. After those fixes, two more agents tried to break the last changes with about 600 dictations (L-F5 to L-F9).
+Three agents who had not seen the earlier work checked the finished version, and a model of another maker (Codex) reviewed the service. After those fixes, two more agents tried to break the last changes with about 600 dictations (L-F5 to L-F9). A last comparison of about 1,800 dictations with the published version found L-G1 to L-G5.
 
 | ID | Severity | Problem | Fix | Status |
 | --- | --- | --- | --- | --- |
@@ -351,10 +351,15 @@ Three agents who had not seen the earlier work checked the finished version, and
 | L-F3 | low | A key without digits could still reach the log | Very long runs and what follows "Bearer" are hidden. | fixed |
 | L-F4 | low | "tab, new line, space, or comma" and "at 3... No, 4" were still missed | Both are recognised. | fixed |
 | L-F5 | high | "The launch is in March. That's wrong. Scratch that. We ship in April." kept the sentence about March and nothing showed it | An aside is no longer taken for the sentence that was meant. A model decides. | fixed |
-| L-F6 | medium | The check for lost sentences accepted 31 of 59 wrong answers and refused 20 of 73 correct ones in a test with hard cases | It compares only words that belong to one sentence, and it also checks what follows the command: 7 of 59 accepted, 4 of 77 refused. | fixed |
+| L-F6 | medium | The check for lost sentences accepted 31 of 59 wrong answers and refused 20 of 73 correct ones in a test with hard cases | It compares only words that belong to one sentence, and it also checks what follows the command: 7 of 59 accepted, 2 of 77 refused. | fixed |
 | L-F7 | medium | "New line" in a list of characters was lost when it came first or last, and a real "new line" after "quote" or "space" needed a model | Both sides of the words are looked at. | fixed |
 | L-F8 | low | "$50... no, $60" and "3 -- no, at 4" were not noticed as corrections | They go to a model. | fixed |
 | L-F9 | low | Names of options and models were hidden in the log, and a password in a proxy address was not | The pattern for keys is narrower for the first and covers the second. | fixed |
+| L-G1 | high | The comma beside a removed filler was dropped where a new sentence starts: "How are you, um, did you get my email?" lost its comma. The published version kept it | The comma stays after a complete question and before a new clause. When it is unclear, a model decides. | fixed |
+| L-G2 | high | Correct answers to "delete the last sentence" and "never mind the video" were refused by the check for lost sentences | Both kinds of command are recognised. | fixed |
+| L-G3 | medium | "That's not what I meant. Scratch that." removed the remark and kept the sentence that was meant | Short remarks about the words themselves are recognised by their form and no longer by a fixed list. | fixed |
+| L-G4 | low | Doubled contractions, a spoken comma before "but I" and lists with fillers needed a model, which the published version handled at once | The rules handle them again. | fixed |
+| L-G5 | low | "Is 3 p.m. OK?" got a full stop in the middle | It stays one sentence. | fixed |
 | L-S5 | low | A Claude started before a new sign-in can report "signed out" once more | Costs at most one more minute without Claude. | accepted |
 
 ## Every function
@@ -423,12 +428,15 @@ The last column names the problems from the first audit that touched the functio
 | _opens_clause | Can this word start a clause of its own? | small | added by the fixes |
 | _describes | Does "like" compare the words before it with a description? | small | added by the fixes |
 | _sentence_words | The words up to the next sentence end, in small letters. | small | added by the fixes |
+| _counts | "One, um, call the bank, two, uh, pay rent": the number counts the items. | small | added by the fixes |
+| _gap_after_a_question | "What do you, um, think" goes on. | small | added by the fixes |
 | _gap_before_a_noun | "this, um, file" and "5, um, people" lose the comma, "check this, um, I think" does not. | small | added by the fixes |
 | _gap_before_preposition | "Put it, um, on the list", but "don't delete it, um, after the call we archive it". | small | added by the fixes |
 | _gap_after_helper | "I can't, um, remember", but "I can't, um, the shop was closed". | small | added by the fixes |
 | _gap_after_not | "I'm not, uh, sure", but "certainly not, um, call the police". | small | added by the fixes |
 | _gap_after_object | After "you", "it" or "that": does the clause go on, or does a new one start? | small | added by the fixes |
 | _restarts | "so so what", "There there is": doubled on purpose elsewhere, but here one is too many. | small | added by the fixes |
+| is_aside | Is this about the words just said ("That's not what I meant") and not part of the text? | small | added by the fixes |
 | _has_verb | Does a clause such as "my phone died" or "the shop was closed" say something happened? | small | added by the fixes |
 | _is_a_character | "Split on tab, new line, or space", but "I left a quote, new line, and I hope you like it". | small | added by the fixes |
 | _names_the_mark | Does the clause end on a verb, so that the mark is its object? | small | added by the fixes |

@@ -847,8 +847,9 @@ def takes_everything_back(text):
     return paused and not said.endswith(":") and not re.search(r"[.!?…][\"'”’)]*\s|\n", said)
 
 
-ANY_CUT = re.compile(rf"(?i)\b(?:never ?mind|(?:{TAKE_BACK}|{MAY_ASK}|erase|undo|ignore|disregard) (?=that|the last))\b"
+ANY_CUT = re.compile(rf"(?i)\b(?:never ?mind|(?:{TAKE_BACK}|{MAY_ASK}|erase|undo|ignore|disregard)(?= that\b| the last\b))"
                      r"(?: (?:that|the))?(?: last)?(?: (?:sentence|line|part|bit|word|paragraph|thing|one|point|item))?\b")
+NEVER_MIND_THE = re.compile(r"(?i)never ?mind ((?:the (?!last\b)|about |my |your |our |his |her |their )[^,.;:!?]*)")
 # Words that do not show which sentence they come from: fillers, grammar, numbers (a model writes digits)
 # and what people say while they correct themselves ("On second thought", "Let me start over").
 NOT_TELLING = set("""
@@ -884,16 +885,26 @@ def telling_words(text):
 def lost_sentence(final, ruled):
     """Is a sentence gone that no cut command can mean? A command takes back
     the clause before it in its own sentence, or else the sentence before."""
+    def telling(part):
+        return set() if cleanup_rules.is_aside(part) else telling_words(part)
+
     said = [(sentence, list(ANY_CUT.finditer(sentence))) for sentence in sentences(ruled)]
     stays = []  # telling words of each sentence that has to stay
     for sentence, cuts in said:
         if not cuts:
-            stays.append(telling_words(sentence))
+            stays.append(telling(sentence))
             continue
-        if len(telling_words(sentence[:cuts[0].start()])) < 2:
+        named = NEVER_MIND_THE.match(sentence, cuts[-1].start())
+        if named:  # "Never mind the video": only what is about the video may go
+            gone = telling_words(named.group(1))
+            stays = [set() if words & gone and len(words - gone) < 2 else words - gone for words in stays]
+            stays.append(telling(sentence[:cuts[0].start()]) - gone)
+            stays.append(telling(sentence[named.end():]))
+            continue
+        if len(telling(sentence[:cuts[0].start()])) < 2:
             while stays and not stays.pop():  # further than "Oh, wait."
                 pass
-        stays.append(telling_words(sentence[cuts[-1].end():]))
+        stays.append(telling(sentence[cuts[-1].end():]))
     kept = telling_words(final)
     times = collections.Counter(word for words in stays for word in words)
     # A word that two sentences have in common does not show that both are there.

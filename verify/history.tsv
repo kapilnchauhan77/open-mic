@@ -34,3 +34,7 @@ ts	id	event	commit	hash	note	result
 2026-12-22T22:51:42Z	service-contract	run	4829a65	02a3c750e591b88d	exit 0, 180.3 s	holds
 2026-12-22T22:55:04Z	rules-safe	sync	4829a65	8eb1354170ff9f38	Asides before a cut command, character lists and more corrections are flagged; tests added, all pass	holds
 2026-12-22T22:55:05Z	service-contract	sync	4829a65	02a3c750e591b88d	Lost-sentence check compares telling words only and checks what follows the command; key pattern narrower; tests added, all pass	holds
+2026-12-22T23:12:48Z	rules-safe	run	6eeafc3	2f39029bda4f3468	exit 0, 2.1 s	holds
+2026-12-22T23:12:50Z	service-contract	run	6eeafc3	66d872c942bc2ae1	exit 0, 160 s	holds
+2026-12-22T23:15:40Z	rules-safe	sync	6eeafc3	2f39029bda4f3468	Commas beside fillers stay before a new clause; asides, stutters and character lists extended; tests added, all pass	holds
+2026-12-22T23:15:40Z	service-contract	sync	6eeafc3	66d872c942bc2ae1	Lost-sentence check knows 'the last sentence', 'never mind the X' and asides; tests added, all pass	holds

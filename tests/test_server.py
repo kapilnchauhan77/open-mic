@@ -469,6 +469,7 @@ class ClaudesAnswer(ServiceTest):
                  "Send the slides to Carla."),
                 # What follows the command replaces what was taken back.
                 ("Never mind that, the insurance expires on Monday. Call them today.", "Call them today."),
+                ("Buy milk for Anna. Send me the slides and the video. Never mind the video.", "Send me the slides."),
                 ("Send the draft to Eva, never mind that, send it to Max and tell him the deadline is Tuesday. Thanks.",
                  "Thanks.")):
             self.assertEqual(self.said(f"<final>{answer}</final>", said)[0], "partial", said)
@@ -477,6 +478,14 @@ class ClaudesAnswer(ServiceTest):
                 ("Send the itinerary to Dr. Chen before lunch on Monday. Never mind that. Keep the invoice.", "Keep the invoice."),
                 ("Okay, so. Book the hotel in Lisbon. The train is late. Never mind that. It is on time.",
                  "Book the hotel in Lisbon. The train is on time."),
+                ("The demo went well. The client wants a discount. Delete the last sentence. The contract is almost ready.",
+                 "The demo went well. The contract is almost ready."),
+                ("Send me the slides and the video. Actually, never mind the video.", "Send me the slides."),
+                ("Call the plumber. Call the painter. Never mind the painter.", "Call the plumber."),
+                ("The hotel is booked. Breakfast is included. I made a mistake. Scratch that. Parking costs extra.",
+                 "The hotel is booked. Parking costs extra."),
+                ("The hotel is booked. Breakfast is included. Delete that. Let me try again. Parking costs extra.",
+                 "The hotel is booked. Parking costs extra."),
                 ("Move the launch to March. On second thought, never mind that. Keep April.", "Keep April."),
                 ("The app crashes on startup. Never mind that. Let me think. The app crashes after login.",
                  "The app crashes after login."),

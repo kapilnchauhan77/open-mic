@@ -284,6 +284,10 @@ SUBJECT_FIRST = re.compile(r"(?i)(?:^|, ?|\b(?:and|but|so|or|then|well|okay|mayb
                            r"(?:(?:what|when|where|who|why|how) )?(?:(?:do|have)(?:n't)? (?=you$)|(?:does|did|is|are|was|"
                            r"were|has|had|can|could|will|would|should|may|might|must)(?:n't)? |can't |won't )?"
                            r"(?:you|it|that|this|these|those|each|another)$")
+COMPLETE_QUESTION = re.compile(r"(?i)\b(?:what|when|where|who|why|how) (?:is|are|was|were) (?:you|it|that|this|these|those)$")
+ASKS = re.compile(r"(?i)\b(?:what|when|where|who|which|how)\b")
+# "I sent it to you, um, by the way, ...": these open the next clause.
+OPENING_PHRASE = re.compile(r"(?i)(?:by the way|from now on|in the meantime|to be honest|with that said)\b")
 # "I saw that, um, yesterday.": the time word belongs to the same clause.
 TIME_TO_END = re.compile(r"(?i)[ ,]*(?:yesterday|today|tomorrow|tonight|now|again|(?:last|next|this) \w+)\s*(?:[.!?]|$)")
 WITH_AN_OBJECT = re.compile(r"[ ,]*\w+ (?:[A-Z]|(?:the|a|an|my|our|your|me|him|her|them|us|it|this)\b)")
@@ -307,17 +311,20 @@ def _filler_gap(before, after):
         return ","
     if word in BEFORE_A_NOUN | OBJECTS and TIME_TO_END.match(after):
         return ""
+    if _counts(word, before, after):
+        return ","
     if word in BEFORE_A_NOUN or _is_number(word):
         return _gap_before_a_noun(word, _clause(before), after)
     if word in NEVER_ENDS:
-        return ""
+        # "Where are you from, um, I'm from Rome."
+        return None if word in ("of", "from", "at") and ASKS.search(_clause(before)) else ""
     if word in WH_WORDS:  # "What, um, happened?", but "I don't know why, um, call Sam"
         return "" if following in AUXILIARIES or _clause(before).strip(" ,").lower() == word else None
     if word in PREPOSITIONS:
         return None
     clause = _clause(before).rstrip(" ,")
     if SUBJECT_FIRST.search(clause):
-        return ""
+        return _gap_after_a_question(clause, after)
     if word in SELDOM_ENDS | OBJECTS:
         if OPENS_CLAUSE.search(clause):
             return None
@@ -328,6 +335,32 @@ def _filler_gap(before, after):
             return _gap_after_not(_sentence_words(clause), ahead, after)
         return _gap_after_object(word, _sentence_words(clause), ahead, after)
     return ","
+
+
+def _counts(word, before, after):
+    """"One, um, call the bank, two, uh, pay rent": the number counts the items."""
+    if word not in NUMBERS or not re.search(r"(?:^|[,.;:\n]) ?\w+[ ,]*$", before[-LOOK_BACK:]):
+        return False
+    order = list(NUMBERS)
+    i = order.index(word)
+    return bool(i + 1 < len(order) and re.search(rf"(?i)[,.;:] (?:and )?{order[i + 1]}\b,?", after[:LOOK_BACK])
+                or i and re.search(rf"(?i)(?:^|[,.;:]) ?{order[i - 1]},? [^.]*[,.;:] ?\w+[ ,]*$", before[-LOOK_BACK:]))
+
+
+def _gap_after_a_question(clause, after):
+    """"What do you, um, think" goes on. "How are you, um, did you get it" is complete."""
+    ahead = _sentence_words(after) + ["", ""]
+    following, second = ahead[:2]
+    if not COMPLETE_QUESTION.search(clause):
+        # "Can you, um, Tom is waiting."
+        return None if _starts_with_a_name(after) and second in VERBS else ""
+    if following in MORE_PREPOSITIONS:
+        return _gap_before_preposition(ahead)
+    if following.split("'")[0] in SUBJECTS or following in QUESTION_STARTS | REMARKS:
+        return ","
+    if following in DETERMINERS | {"a", "an"} | IMPERATIVES or _starts_with_a_name(after):
+        return None
+    return ""
 
 
 def _gap_before_a_noun(word, clause, after):
@@ -361,8 +394,17 @@ def _gap_before_a_noun(word, clause, after):
 
 def _gap_before_preposition(ahead):
     """"Put it, um, on the list", but "don't delete it, um, after the call we archive it"."""
-    phrase = itertools.takewhile(lambda w: w not in STARTS_A_PART, ahead[2:])
-    return None if any(w.split("'")[0] in SUBJECTS - {"it"} for w in phrase) else ""
+    if OPENING_PHRASE.match(" ".join(ahead)):
+        return ","
+    phrase = list(itertools.takewhile(lambda w: w not in STARTS_A_PART, ahead[2:]))
+    for word, following in zip(phrase, phrase[1:] + [""]):
+        subject = word.split("'")[0]
+        # "in Chrome it works", but "work on it"
+        if subject in SUBJECTS - {"it"} or subject == "it" and (word != "it" or following and following not in MORE_PREPOSITIONS):
+            return None
+        if word in ("just", "please", "let's"):  # "for now just leave it"
+            return None
+    return ""
 
 
 def _gap_after_helper(word, said, ahead, after):
@@ -387,11 +429,15 @@ def _gap_after_helper(word, said, ahead, after):
     # "I can't, um, kids are asleep", "I can't, um, tomorrow we leave".
     if following in ("please", "let's", "sorry", "thanks", "thank"):
         return ","
+    if negated and following in ("too", "still"):  # "I wouldn't, um, too risky"
+        return None
     if following == "maybe":
-        return "," if second in NO_BARE_VERB or VALUE_WORD.fullmatch(second) else ""
+        return "," if second in ("later", "another", "next") or second in NO_BARE_VERB or VALUE_WORD.fullmatch(second) else ""
     if second in FINITE or VALUE_WORD.fullmatch(following) and second in SUBJECTS:
         return ","
     if be:
+        if negated and _starts_with_a_name(after) and second:  # "It wasn't, um, Dana did it."
+            return None
         if following in MORE_PREPOSITIONS and ahead[2] in SUBJECTS:
             return None
         says = _has_verb(ahead) if following in DETERMINERS | PEOPLE | {"a", "an"} else _full_clause(
@@ -558,7 +604,8 @@ def _remove_hesitations(text):
 # --- Stutters --------------------------------------------------------------
 
 # Hardly ever doubled on purpose, so one of them goes.
-STUTTERS = {"the", "an", "and", "my", "our", "your", "their", "if", "but", "can", "i", "we", "a"}
+STUTTERS = {"the", "an", "and", "my", "our", "your", "their", "if", "but", "can", "i", "we", "a",
+            "it's", "i'll", "i'm", "that's", "we're", "we'll", "don't", "i've", "you're", "they're", "there's"}
 COMMA_STUTTERS = {"the", "a", "an", "my", "and"}
 # Doubled on purpose, for emphasis or because the grammar asks for it.
 LEGIT_DOUBLES = {"had", "that", "very", "really", "so", "no", "bye", "ha", "knock", "yes", "yeah", "well",
@@ -602,7 +649,7 @@ def _collapse(word, last, comma, before, after):
             return False
     if comma:
         # "My, my, what a day".
-        return low in COMMA_STUTTERS and not (low == "my" and start)
+        return low in COMMA_STUTTERS and not (low == "my" and start) or low == "i" and start  # "I, I don't know"
     if low not in STUTTERS or after.lstrip().startswith(",") and low == "my":
         return False
     if low in ("i", "we"):
@@ -724,10 +771,21 @@ LEAD_BEFORE_COMMAND = re.compile(rf"(?i)(?:^|(?<=[\s,])){LEAD_WORDS},?\s+$")
 ONLY_LEAD_WORDS = re.compile(rf"(?i)(?:\b(?:{LEAD_WORDS}|so|and|but|yes|hi|hey|hello|dear|thanks|first|second|third|"
                              r"also|then|now|great|right)\b[\s,]*)+")
 # "The launch is in March. That's wrong, scratch that.": the sentence before this one is meant.
-ASIDE = re.compile(r"(?i)(?:\b(?:" + LEAD_WORDS + r"|hmm|so|and|but|that's|that is|that was|it's|not|all|totally|wrong|"
-                   r"right|true|correct|on second thoughts?|i changed my mind|i was wrong|my mistake|my bad|i made a mistake|"
-                   r"i misspoke|i meant something else|let me (?:rephrase|start over|start again|think|try again|say that again)|"
-                   r"let's|let's see|where was i|what was i saying|i take that back|i don't mean that)\b[\s,]*)+")
+ASIDE = re.compile(r"(?i)(?:\b(?:" + LEAD_WORDS + r"|hmm|so|and|but|on second thoughts?|i changed my mind|my bad|"
+                   r"i messed (?:that )?up|i take that back|try again|one more time|new sentence|let's see|where was i|"
+                   r"let me (?:start over|start again|think|try again|put (?:it|that) differently)|let's|"
+                   r"not (?:quite )?(?:right|true|correct))\b[\s,]*)+")
+SPEAKS_OF_THE_WORDS = re.compile(r"(?i)\W*(?:(?:" + LEAD_WORDS + r"|hmm|so|and|but)\b[\s,]*)*"
+                                 r"(?:that|this|it|i|let me|my|what was i)\b(?=.*\b(?:mean|meant|say|saying|said|sound|sounds|"
+                                 r"wrong|incorrect|right|true|correct|mistake|mistaken|misspoke|sorry|rephrase)\b)")
+
+
+def is_aside(sentence):
+    """Is this about the words just said ("That's not what I meant") and not part of the text?"""
+    sentence = sentence.strip(" .,!?")
+    return bool(ASIDE.fullmatch(sentence) or len(sentence.split()) <= 7 and SPEAKS_OF_THE_WORDS.match(sentence))
+
+
 REQUEST_BEFORE = {"please", "you", "to", "don't", "didn't", "never", "will", "should", "must",
                   "can", "could", "would", "and", "just", "not"}
 REQUEST = re.compile(r"(?i)\b(?:please|(?:can|could|would|will) (?:you|we|someone)|to|don't|didn't|never|i'll|we'll|"
@@ -914,7 +972,7 @@ def _apply_cuts(text):
             return original, False
         deleted = before[start:].strip(" .!?")
         if (SEVERAL_CLAUSES.search(deleted) or len(deleted.split()) < 2
-                or ONLY_LEAD_WORDS.fullmatch(deleted) or ASIDE.fullmatch(deleted)):
+                or ONLY_LEAD_WORDS.fullmatch(deleted) or is_aside(deleted)):
             return original, False
         kept = before[:start]
         text = _settle(kept + START + after)
@@ -926,7 +984,10 @@ def _apply_cuts(text):
 # "Split on tab, new line, or space": here a new line is one of the characters.
 CHARACTER = r"(?:tab|space|comma|semicolon|colon|dash|hyphen|slash|backslash|quote|period|dot|pipe)s?"
 CHARACTER_BEFORE = re.compile(rf"(?i)\b{CHARACTER}$")
-IN_A_LIST = re.compile(rf"(?i),? (?:or|and) (?:(?:an?|the|any) )?[\"']?{CHARACTER}\b|, {CHARACTER}, (?:(?:or|and) )?{CHARACTER}\b")
+# These are characters only next to one of the others.
+LIST_CHARACTER = CHARACTER[:-3] + r"|whitespace|return|carriage return|letter|digit|number|underscore|bracket)s?"
+IN_A_LIST = re.compile(rf"(?i),? (?:or|and) (?:(?:an?|the|any) )?[\"']?{CHARACTER}\b|"
+                       rf", {LIST_CHARACTER}, (?:(?:or|and) )?{LIST_CHARACTER}\b")
 LIST_GOES_ON = re.compile(rf"(?i)\.?\s*$|, (?:etc|as well as|but not|or|and|(?:an? )?{CHARACTER})\b(?! (?:then|please)\b)(?: ([\w']+))?")
 
 
@@ -1042,7 +1103,9 @@ def _is_mark(symbol, before, after, dictated=False):
         return True
     following = _next_word(after)
     typed = bool(re.match(r" ?[.,?!;:]", after))
+    joined = re.match(r"\W*\w+ ([\w']+)", after) if following in JOINS else None
     starts = (_opens_clause(following) and following not in JOINS
+              or bool(joined) and joined.group(1).lower().split("'")[0] in SUBJECTS | {"then"}
               or bool(re.match(r"[ .,]*[\"\u201cA-Z0-9]", after)))
     if symbol in "?!":
         asks = bool(QUESTION_IN_CLAUSE.search(clause))
@@ -1140,6 +1203,8 @@ PLACE_TIME = re.compile(r"\s+(?:[A-Z][\w']*\s+){1,3}time\b(?! (?:is|was|will)\b)
 def _time_ends_sentence(clause, after):
     """A capital follows "3 p.m.": is the last dot a full stop too? "yes", "no" or "maybe"."""
     word = re.match(r"\s+([\w']+)", after).group(1)
+    if word.lower() in ("ok", "okay") and re.match(r"(?i)\W*(?:is|are|would|will|does|do|can|could|how about)\b", clause):
+        return "no"  # "Is 3 p.m. OK?"
     name = word.split("'")[0] == "I" or not (_opens_clause(word.lower()) or word.lower() in OPENERS)
     if PLACE_TIME.match(after) or re.match(rf"(?i)\s+(?:{ZONES}|{MONTHS})\b", after):
         return "no"
@@ -1583,7 +1648,7 @@ def _has_self_correction(text):
     if re.search(r"(?i), ?(?:no|nope)(?: ?,|(?= (?:make|wait|actually|to|at|in|it's)\b))|, ?nope\b", text):
         return True
     # "Let's meet at 3... no, 4." and "Send it to John - no, Sarah."
-    if re.search(rf"(?:\.\.|…| --?| –|—) ?(?i:no|nope),? (?:(?:to|at|on|in) )?(?:(?!I\b)[A-Z]|[$£€]?\d|(?i:{'|'.join(NUMBER_WORDS)})\b)", text):
+    if re.search(rf"(?:\.\.|…| --?| –|—) ?(?i:no|nope),? (?:(?:to|at|on|in) )?(?:(?!I\b)[A-Z]|[$£€]?\d|(?i:{'|'.join(NUMBER_WORDS)}|today|tonight|tomorrow)\b)", text):
         return True
     # "Send it to John, no Sarah." But "I" and sentence words are not names.
     if re.search(rf", ?no (?:(?!I\b)[A-Z]|\d|(?!one\b)(?:{'|'.join(NUMBERS)})\b)", text):
