@@ -533,8 +533,8 @@ class ClaudesAnswer(ServiceTest):
             self.assertEqual(self.shared.post(FLAGGED), (200, "claude", f"<final>CLAUDE: {FLAGGED}</final>"))
 
     def test_a_cut_may_remove_most(self):
-        text = self.LONG + " Scratch that. The plan."
-        self.assertEqual(self.said("<final>The plan.</final>", text), ("claude", "<final>The plan.</final>"))
+        text = self.LONG + " Scratch that. Call Ben."
+        self.assertEqual(self.said("<final>Call Ben.</final>", text), ("claude", "<final>Call Ben.</final>"))
 
     def test_a_cut_may_not_remove_a_sentence_further_back(self):
         contract = "Keep the signed contract in the client folder."

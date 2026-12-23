@@ -14,8 +14,8 @@ An audit of every file in this repository, made on 20 to 23 December 2026 on an 
 1. A first audit of the published version, file by file.
 2. A second review of the rewritten version.
 3. A third review of the fixes, each by an agent that had not written them.
-4. A release check by three agents that had not seen the earlier work, a review of the service by a model of another maker, a check of those fixes by two more agents, and a comparison with the published version by two others.
-5. 297 automated tests. They use stand-ins for Hex, launchd, Claude and Codex.
+4. A release check by three agents that had not seen the earlier work, a review of the service by a model of another maker, a check of those fixes by two more agents, and a comparison with the published version by two others. Several more rounds followed on the check of the models' answers. Below, each round has its own letters.
+5. 301 automated tests. They use stand-ins for Hex, launchd, Claude and Codex.
 6. Dictations sent to the real Claude and the real Codex.
 
 ## Benchmarks
@@ -70,11 +70,13 @@ A dictation in the first second after the service starts got the text of the rul
 
 ## Known limits
 
-- Of 182 real dictations, 37% needed a model. The others were cleaned by the rules alone.
-- The fixes for L-K1 to L-M1 were not reviewed again. The examples from those reviews are tests now.
+- Of 185 real dictations, 37% needed a model. The others were cleaned by the rules alone.
+- A tester who had not seen the code invented 120 dictations with right and wrong answers. The check refused 12 of 188 right answers and accepted 9 of 93 wrong ones. In 23 more answers aimed at lost list items it accepted 10. After the fixes it refuses 8 right answers and accepts 8 wrong ones and 1 of the 23, but it was tuned on these, so expect new dictations to do worse. The wrong answers were invented to be hard. They don't show how often a model really answers that way.
+- When an answer is refused, the command and the words it was meant to remove stay in the text, where you can see them. A trial in which the service carried out the command itself removed the wrong words in three cases, so it was taken out.
+- If Claude fails late, Codex has only about 0.7 seconds left, and it usually needs 0.9. You then get the text of the rules. Asking Codex earlier would send more dictations to OpenAI.
 - "Delete the last sentence" always needs a model. In a test with 54 such commands, Claude carried out 46 and Codex 43. The others were pasted as said, and no other sentence was lost. In a later test with 49 hard dictations, Claude made 13 mistakes. The check refused all of them, and one correct answer too, which it now accepts.
 - Hex pastes the words uncleaned until a new or changed config is approved in its Output pane, and only a notification tells you.
-- The check of the answers can't find every mistake. The tests hold about 270 right and wrong answers to spoken commands, and it judges all of them correctly, but people speak in more ways than that.
+- The check of the answers can't find every mistake. The tests hold 1,361 right and wrong answers to spoken commands and corrections, and it judges all of them correctly, but people speak in more ways than that.
 - After three uncertain dictations in quick succession, the next one may wait for a new Claude or go to Codex.
 - The first dictation after a long sleep or right after login may get only the rules.
 - The rules can't notice a misheard word that is itself a real word, and they don't fix grammar.
@@ -336,7 +338,7 @@ A different agent checked each set of fixes.
 
 ## Release check: problems in the finished version
 
-Three agents who had not seen the earlier work checked the finished version, and a model of another maker (Codex) reviewed the service. After those fixes, two more agents tried to break the last changes with about 600 dictations (L-F5 to L-F9). A last comparison of about 1,800 dictations with the published version found L-G1 to L-G5. Reviews of the next changes found L-H1 to L-H6, and the review of those fixes found L-J1 to L-J5. Two more agents then checked the rewritten parts (L-K1 to L-K8), and so did a model of another maker (L-M1).
+Three agents who had not seen the earlier work checked the finished version, and a model of another maker (Codex) reviewed the service. After those fixes, two more agents tried to break the last changes with about 600 dictations (L-F5 to L-F9). A last comparison of about 1,800 dictations with the published version found L-G1 to L-G5. Reviews of the next changes found L-H1 to L-H6, and the review of those fixes found L-J1 to L-J5. Two more agents then checked the rewritten parts (L-K1 to L-K8), and so did a model of another maker (L-M1). Eight more agents then invented realistic dictations or tried to break the result (L-N1 to L-N10). A check of those fixes with 831 dictation and answer pairs found L-P1 to L-P8, and the next one, with 554 pairs, found L-Q1 to L-Q7. The last two checks, with 100 and 120 new dictations, found L-T1 to L-T6.
 
 | ID | Severity | Problem | Fix | Status |
 | --- | --- | --- | --- | --- |
@@ -382,6 +384,37 @@ Three agents who had not seen the earlier work checked the finished version, and
 | L-K7 | medium | Changes of this round kept a wrong comma in "delete, um, the last slide", asked a model without need after "We should hire two people. Scratch that." and turned "Alt comma" into a comma | The rules handle them again. | fixed |
 | L-K8 | low | The approval notice could appear after a crash of Hex, or when Hex has no settings yet | The service checks that Hex runs and that Open Mic is chosen. | fixed |
 | L-M1 | medium | Review by a model of another maker: "Joanna" and "Joanne" were the same word for the check, two "Delete the last sentence" could count as one, and a text without spaces was not limited | Words are compared without their endings, each such command must take something, and the limit counts the words that are compared. | fixed |
+| L-N1 | critical | With one short remark or a restated sentence near a command, the wrong sentence could go: "I would say we cache it. Scratch that. I would say we load it first." | What is said again after the command shows which sentence was meant. | fixed |
+| L-N2 | critical | The check accepted answers that lost what was said after a command: "Scratch that, they want changes first." or "Never mind, I sold it already." | What follows a command always stays, also when it gives the reason. Only words about the wording itself may go ("that sounds rude"). | fixed |
+| L-N3 | critical | A replaced detail could take too much along or too little: "Pain in the left knee since Monday, scratch that, right knee" became "Pain in the right knee" | The check counts what the new words can stand for. The old detail must be gone and the rest must be there. | fixed |
+| L-N4 | major | A "not" could get lost with a replaced detail: "I can't come on Friday, scratch that, Saturday." Also "Scratch that, not Ben" could take out Anna instead | Both are checked. | fixed |
+| L-N5 | major | Phrases for the reader counted as commands: "Delete that and download the new one.", "People forget that.", "The judge will strike that.", "never mind what the landlord says" | They are recognised, and an answer that removes something for them is refused. | fixed |
+| L-N6 | major | Without a command, nothing noticed when a whole sentence was missing from an answer | Such an answer is refused. | fixed |
+| L-N7 | major | The rules joined "I told her, um. Her brother is coming." into one sentence | They join only after "a", "the", "my" and similar words. | fixed |
+| L-N8 | low | A small raised digit ("5²") in an answer raised an error | It counts as a letter. | fixed |
+| L-N9 | medium | "Bullet point" was pasted as said, and "Can you add a, um. A loading spinner" kept the full stop | The rules handle both. | fixed |
+| L-N10 | high | As a trial, the service carried out a command itself after a wrong answer. A review found three ways in which this removed the wrong words | Removed again before it was published. After two bad answers the command stays in the text, where you can see it. | fixed |
+| L-P1 | critical | A "not", "half" or "only" said after a command could be lost: "Delete that. Do not refund the customer before Friday." | An answer without that word is refused. | fixed |
+| L-P2 | critical | A replacement could go to the wrong place: "the red folder to Ola and the green folder to Finn, scratch that, to Greta" gave Greta the red one | The last matching place has to change. | fixed |
+| L-P3 | critical | Corrections without a command were hardly checked: "5 milligrams twice a day, no wait, 10 milligrams once a day" could be applied by half | All of the correction must be there, and no more than it replaces may go. | fixed |
+| L-P4 | critical | The rules alone took "the twelfth of May", "my work phone" and "the start date" for sentences and removed too much | "May", "work" and "start" count as verbs only where they can be one. Otherwise a model is asked. | fixed |
+| L-P5 | major | "Tell Mark the server is down, scratch that, the server is slow." lost "Tell Mark", also in "The rent is due Monday and the deposit is due Friday, scratch that, the deposit is due Thursday." | What stood before the repeated words must stay. The rules leave such cases to a model. | fixed |
+| L-P6 | major | A name, an item or a number of the sentence after the command could be missing, and half of a sentence that was taken back could stay | Both are refused. | fixed |
+| L-P7 | major | "That makes him sick" and "that is dangerous" counted as remarks about the wording, and "Ignore that." to the reader counted as a command | Only judgements of the wording count. "Ignore that" needs a new version of the sentence after it. | fixed |
+| L-P8 | medium | Correct answers were refused: "Tuesday, scratch that, Tuesday morning", "scratch that to Omar", "3.5%" for "three and a half percent", "5 GB" | They are accepted. | fixed |
+| L-Q1 | major | A correction in a sentence of its own could be ignored or applied by half: "Give her three at night. Actually, make that two at night." | All of the correction must be in the answer, and what it replaces must be gone. | fixed |
+| L-Q2 | major | A lost "not" or "only" was noticed after a cut command but not in a correction: "Don't take it with coffee, no wait, with alcohol." | It is refused there too. | fixed |
+| L-Q3 | major | "That's too negative, cut that." removed only the remark, and the sentence it was about stayed | The sentence before the remark has to go too. | fixed |
+| L-Q4 | major | "Alice reviews the backend and Omar the frontend, scratch that, Lena" could replace Alice | The last matching name, day or place has to change. | fixed |
+| L-Q5 | major | The replacement could land in the sentence before, and the corrected sentence was lost | An answer without the corrected sentence is refused. | fixed |
+| L-Q6 | major | "At the library on Friday, no, at the town hall" could lose the Friday | A day or time may go only if the correction names a new one. | fixed |
+| L-Q7 | medium | Correct answers were refused when a correction replaced a longer phrase ("at the new Vietnamese restaurant, no, at the burger place") or said "the brown one" | They are accepted. | fixed |
+| L-T1 | major | For a correction, the check only looked for the new words. "Ask Ravi, I mean Rohan" could become "Ask Ravi and Rohan", and "the left eye. Sorry, the right eye" could stay left | The answer must now be the old sentence with one stretch replaced by the new words, at the last place that fits. | fixed |
+| L-T2 | major | "Buy apples and pears, scratch that, plums" could lose the apples | The new words must stand where the last item was. | fixed |
+| L-T3 | medium | Correct answers such as "the white shoes" for "the black shoes, no, the white ones" were refused | They are accepted. | fixed |
+| L-T4 | major | "Some butter and two onions, no, three onions" could lose the butter | An answer that drops the earlier items of the list is refused. | fixed |
+| L-T5 | medium | Correct answers were refused when the whole sentence was said again: "Emma will not come, no wait, Emma will come but late" | They are accepted. | fixed |
+| L-T6 | low | An installer test failed now and then, because the stand-in for Codex was as fast as the one for Claude | The stand-in for Codex now takes half a second. The test then passed 25 times in a row. | fixed |
 | L-S5 | low | A Claude started before a new sign-in can report "signed out" once more | Costs at most one more minute without Claude. | accepted |
 
 ## Every function
@@ -447,7 +480,7 @@ The last column names the problems from the first audit that touched the functio
 | Command line block | Cleans the text from standard input and prints JSON, for when the service is down. | About 0.18 s per run, mostly loading the word list | SC19 |
 | _names_the_sound | Is a word such as "um" here the thing that is talked about? | small | added by the fixes |
 | _starts_with_a_name | Does a capitalised word come next? | small | added by the fixes |
-| _opens_clause | Can this word start a clause of its own? | small | added by the fixes |
+| opens_clause | Can this word start a clause of its own? | small | added by the fixes |
 | _describes | Does "like" compare the words before it with a description? | small | added by the fixes |
 | _sentence_words | The words up to the next sentence end, in small letters. | small | added by the fixes |
 | _counts | "One, um, call the bank, two, uh, pay rent": the number counts the items. | small | added by the fixes |
@@ -462,8 +495,11 @@ The last column names the problems from the first audit that touched the functio
 | may_be_aside | Can this, right beside a command, be about the words said before it? | small | added by the fixes |
 | _is_remark_or_unclear | may_be_aside, or anything short that only points back: "That's an old figure.", "Wrong street." When this is wrong, a model is asked without need. | small | added by the fixes |
 | _topics | The words that show what a sentence is about. | small | added by the fixes |
+| says_again | Does `later` start like `earlier`: "The wedding is in Lisbon." and "The wedding is in Porto."? | small | added by the fixes |
+| said_before_it | What comes in `earlier` before the words with which `later` starts: "Tell Mark" for "Tell Mark the server is down" and "the server is slow". | small | added by the fixes |
 | _may_be_a_remark | Can the sentence before a command be about the one before it: "Too formal.", "Oh shoot", "I misread that."? | small | added by the fixes |
-| _has_verb | Does a clause such as "my phone died" or "the shop was closed" say something happened? | small | added by the fixes |
+| has_verb | Does a clause such as "my phone died" or "the shop was closed" say something happened? | small | added by the fixes |
+| full_clause | Can this stand alone in place of the deleted sentence? | small | added by the fixes |
 | _is_a_character | "Split on tab, new line, or space", but "I left a quote, new line, and I hope you like it". | small | added by the fixes |
 | _names_the_mark | Does the clause end on a verb, so that the mark is its object? | small | added by the fixes |
 | _ends_a_clause | "Thanks for the update", but "Now tap" and "Our parser handles" may wait for "comma" as their object. | small | added by the fixes |
@@ -472,6 +508,7 @@ The last column names the problems from the first audit that touched the functio
 | _time_ends_sentence | A capital follows "3 p.m.": is the last dot a full stop too? | small | added by the fixes |
 | _like_may_matter | ", like," can open a quote ("she was, like, no way") or be the verb ("would you, like, some tea"). | small | added by the fixes |
 | _leaves_the_list | "Can you do this today?", but not "Please ask him" or "When it asks, click yes". | small | added by the fixes |
+| _bullets | "Bullet point, walking boots. | small | added by the fixes |
 | is_said_to_the_reader | Is the "delete the last line" at `start` a request to change something, and not a command to this program? | small | added by the fixes |
 
 ### `src/cleanup-prompt.txt`
@@ -585,6 +622,7 @@ The last column names the problems from the first audit that touched the functio
 | give_up | Logs and exits. | none | none |
 | read_token | Reads the access token or exits. | none | none |
 | main | Opens the port, starts upkeep, serves, closes workers. | rules load about 150 ms CPU, 61 MB at import | SV1, SV16 |
+| kind_by_words | The same, judged by the words of the sentence alone. | small | added by the fixes |
 | is_long | Long dictations have their own record of failures, because they take longer. | small | added by the fixes |
 | as_sentence | Capital letter and full stop for a message. | small | added by the fixes |
 | Pool._usable | Is this worker alive, and did it start after the last sign-in change? | small | added by the fixes |
@@ -602,12 +640,35 @@ The last column names the problems from the first audit that touched the functio
 | weight | How much a word shows about where it comes from: little, much, or most for a number. | small | added by the fixes |
 | telling_words | The words and numbers that show which sentence they come from. | small | added by the fixes |
 | kind_of_remark | Is this about the words before it, so that a command reaches past it: "yes", "no" or "maybe"? | small | added by the fixes |
+| is_about_the_words | Is what follows a command only about the words that go, as in "Cut that, that sounds rude."? | small | added by the fixes |
+| says_the_opposite | "That's not Ben" after "Ben is coming". | small | added by the fixes |
+| is_a_sentence | Can it stand alone? | small | added by the fixes |
+| only_its_last_clause_went | "The sofa arrived and the lamp is broken": may be only the lamp is taken back. | small | added by the fixes |
+| is_repaired | Is the sentence in the answer with the new words exactly where the old ones were? | small | added by the fixes |
+| has_number | Is one of the words a number? | small | added by the fixes |
+| same_places | Where the old sentence has a phrase like the new one: "for four" for "for five", and not "at seven". | small | added by the fixes |
+| replaced_too_early | "Lunch on Monday and dinner on Tuesday, scratch that, Wednesday" means the dinner: did the lunch move instead? | small | added by the fixes |
+| names_in | The words with a capital, also the first one when there are others. | small | added by the fixes |
 | Unit | A sentence of the dictation, or the part of one that a command in it leaves. | small | added by the fixes |
+| segments | The parts of a sentence between the words that correct it. | small | added by the fixes |
+| main_words | The words that a correction or its answer can't lose. | small | added by the fixes |
+| may_go | May a correction replace old[start:end] with the new words? | small | added by the fixes |
+| stands_corrected | Is a corrected sentence in the answer as the old one with the new words in the place of some of its words? | small | added by the fixes |
+| is_corrected | Does the answer hold the corrected sentence: all of the last part, and of the parts before no less than the correction replaces? | small | added by the fixes |
+| times | The days, and the numbers in "at 6" and "by 5". | small | added by the fixes |
+| replaced_end | What "at the office" replaces in "at the main station": all from the last such word on. | small | added by the fixes |
+| that_counts | The part of a sentence that holds after its corrections. | small | added by the fixes |
+| lost_a_small_word | Is a "not", "half" or "only" missing that turns the meaning around? | small | added by the fixes |
+| answer_parts | The numbers inside the numbers: "130/80" counts as 13080 and holds 130 and 80. | small | added by the fixes |
 | align | Find out which units are in the answer: the choice that explains most of its words. | small | added by the fixes |
 | how_many | The numbers of sentences that a command can take back. | small | added by the fixes |
 | split_at_commands | The dictation as Units, and for each command (match, match with what follows "never mind", Unit, is it a request). | small | added by the fixes |
 | reached | The groups of units that a command after `stack` can take back when it takes `count` sentences. | small | added by the fixes |
+| lost_the_last_words | Is all of a sentence there but its last words, as after "remove the last two words"? | small | added by the fixes |
+| lost_the_last_items | The same for the items of a list in a sentence, or None if there is no list. | small | added by the fixes |
+| as_said | The answer with names split where the dictation splits them: "Rabbit MQ" for "RabbitMQ". | small | added by the fixes |
 | can_be_the_answer | Do the commands in the dictation explain everything that is not in the answer, and did they take something along? | small | added by the fixes |
+| lost_something | Is something missing from the answer that nothing in the dictation takes back or says again? | small | added by the fixes |
 | read_hex_file | One of the files in which Hex keeps its state, or {} when it is missing or odd, which Hex treats alike. | small | added by the fixes |
 | approval_is_missing | Does Hex wait until the person allows its config to run Open Mic? | small | added by the fixes |
 | watch_approval | Tell the person when Hex waits for their approval, and again as long as it does. | small | added by the fixes |

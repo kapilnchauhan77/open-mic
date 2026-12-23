@@ -397,7 +397,7 @@ def _gap_before_a_noun(word, clause, after):
         return None  # "this, um, order"
     if word in ("another", "these", "those") and _is_number(following):
         return None  # "another, um, five minutes"
-    if (_opens_clause(following) or following in REMARKS | {"a", "an"} or VALUE_WORD.fullmatch(following)):
+    if (opens_clause(following) or following in REMARKS | {"a", "an"} or VALUE_WORD.fullmatch(following)):
         return ","
     if following in MORE_PREPOSITIONS:
         return _gap_before_preposition(ahead)
@@ -466,7 +466,7 @@ def _gap_after_helper(word, said, ahead, after):
             return None
         if following in MORE_PREPOSITIONS and ahead[2] in SUBJECTS:
             return None
-        says = _has_verb(ahead) if following in DETERMINERS | PEOPLE | {"a", "an"} else _full_clause(
+        says = has_verb(ahead) if following in DETERMINERS | PEOPLE | {"a", "an"} else full_clause(
             after.lstrip(" ,"))
         return "," if says else ""
     if following in PEOPLE and all(w in OPENERS for w in said[:-1]):  # "Can, um, everyone hear me?"
@@ -517,7 +517,7 @@ def _gap_after_object(word, said, ahead, after):
     if prev == "let":
         return ""
     if following in DETERMINERS | {"a", "an"}:
-        if _has_verb(ahead):
+        if has_verb(ahead):
             return ","
         return "" if word == "you" and prev in GIVES else None
     if prev in WORD_AFTER and WORD_ENDS_IT.match(after):
@@ -559,7 +559,7 @@ UNITS = r"(?:cm|km|nm|inch|inches|metres?|meters?|millimet(?:re|er)s?|centimet(?
 
 def _names_the_sound(before, after):
     if SAYS.search(before) and not A_GUESS.search(before):
-        return not (_full_clause(after) or _next_word(after).split("'")[0] in SUBJECTS)
+        return not (full_clause(after) or _next_word(after).split("'")[0] in SUBJECTS)
     return bool(NAMES_A_WORD.search(before) or NAMED_AFTER.match(after)
                 or NEEDS_A_NOUN.search(before) and SOUND_IS_THE_NOUN.match(after))
 
@@ -826,6 +826,13 @@ MAY_SPEAK_OF_THE_WORDS = re.compile(rf"(?i)(?:(?:{LEAD_WORDS}|hmm|so|and|but)\b[
                                     r"sounds|wrong|incorrect|right|true|correct|mistake|mistaken|misspoke|sorry|rephrase)\b)")
 
 
+# "Don't write that.", "I don't want that in the notes." and "Not in this email." are about the text, never part of it.
+NOT_TO_WRITE = re.compile(r"(?i)(?:\w+ ){0,2}(?:don't|do not|didn't|shouldn't)(?: \w+){0,2} "
+                          r"(?:(?:write|type|include|mention|put|say) (?:that|this|it)\b|(?:want|need) (?:that|this|it) (?:in writing|in there|"
+                          r"in (?:the|this|my) (?:text|e-?mail|message|notes?|report|letter|minutes|document|summary|ticket))\b)"
+                          r"|not in (?:the|this|my) (?:text|e-?mail|message|notes?|report|letter|minutes|document|summary|ticket)$")
+
+
 def is_aside(sentence):
     """Is this about the words just said ("That's not what I meant") and not part of the text?"""
     sentence = sentence.strip(" .,!?…")
@@ -853,18 +860,43 @@ def _topics(sentence):
             } - REMARK_WORDS - REMARKS_ON_WORDS - DETERMINERS - AUXILIARIES - MORE_PREPOSITIONS - SUBJECTS
 
 
+def says_again(earlier, later):
+    """Does `later` start like `earlier`: "The wedding is in Lisbon." and "The wedding is in Porto."?"""
+    one, two = ([word.lower() for word in re.findall(r"[\w']+", text)] for text in (earlier, later))
+    same = 0
+    while same < min(len(one), len(two)) and one[same] == two[same]:
+        same += 1
+    return same > 2 or same == 2 and bool(_topics(earlier) & _topics(later))
+
+
+def said_before_it(earlier, later):
+    """What comes in `earlier` before the words with which `later` starts: "Tell Mark" for "Tell Mark the server
+    is down" and "the server is slow". Empty if `later` starts otherwise, or like the whole of `earlier`."""
+    one, two = (list(re.finditer(r"[\w']+", text)) for text in (earlier, later[:LOOK_BACK]))
+    start = [word.group().lower() for word in two[:2]]
+    if len(start) < 2 or [word.group().lower() for word in one[:2]] == start:
+        return ""
+    for place in range(len(one) - 2, 0, -1):
+        if [word.group().lower() for word in one[place:place + 2]] == start:
+            return earlier[:one[place].start()]
+    return ""
+
+
 def _may_be_a_remark(sentence, before, after):
     """Can the sentence before a command be about the one before it: "Too formal.", "Oh shoot", "I misread that."?
     What follows a command often says the same thing again, and so shows which sentence was meant."""
     words = [word.lower() for word in re.findall(r"[\w']+", sentence)]
     if len(words) < 6 and set(words) & (REMARKS_ON_WORDS | {"off", "outdated", "old", "apologies"}):
         return True  # "The date is wrong."
+    if re.match(r"(?i)(?:the|that|this|my) (?:number|amount|figure|price|date|time|name|address|total|notes?)s? (?:is|are|was|were) ", sentence):
+        return True  # "The number is from last year."
     again = _topics(re.split(r"[.!?](?:\s|$)", after.strip())[0])
     if again & _topics(sentence):
         return False
-    if again & _topics(before[_last_sentence(before) or 0:]):
+    if again & _topics(before[_last_sentence(before) or 0:]) or says_again(before[_last_sentence(before) or 0:], after):
         return True
-    return len(words) < 6 and (words[0] not in IMPERATIVES | ARTICLES | POSSESSIVES | {"he", "she", "they"}
+    # "I don't want that in writing."
+    return bool({"it", "that", "this"} & set(words)) and bool({"i", "you", "we"} & set(words)) or len(words) < 6 and (words[0] not in IMPERATIVES | ARTICLES | POSSESSIVES | {"he", "she", "they"}
                                or bool({"it", "that", "this"} & set(words)))
 
 
@@ -892,6 +924,8 @@ VERBS = {"is", "are", "was", "were", "has", "have", "had", "will", "would", "can
          "didn't", "need", "needs", "needed", "want", "wants", "go", "goes", "went", "get", "gets", "got", "make",
          "makes", "made", "take", "takes", "took", "look", "looks", "looked", "work", "works", "worked",
          "start", "starts", "started", "ship", "ships", "shipped", "seem", "seems", "fail", "fails", "failed"}
+NOUN_LIKE_VERBS = {"may", "work", "works", "start", "starts", "look", "looks", "need", "needs", "ship", "ships", "take", "takes",
+              "make", "go", "get", "want"}
 # Words a new clause opens with. Any other may be a name, a noun or a verb.
 CLAUSE_STARTS = IMPERATIVES | QUESTION_STARTS | DETERMINERS | {
     "and", "but", "so", "because", "then", "also", "please", "let", "let's", "maybe", "however", "thanks", "thank", "yes",
@@ -931,7 +965,7 @@ PAST = {"died", "broke", "left", "hit", "quit", "ran", "came", "went", "said", "
 ALSO_NOUNS = {"need", "want", "go", "get", "make", "take", "look", "work", "start", "ship"}
 
 
-def _has_verb(words):
+def has_verb(words):
     """Does a clause such as "my phone died" or "the shop was closed" say something
     happened? A relative clause ("the one that broke", "the best I did") does not count."""
     for i, w in enumerate(words):
@@ -947,11 +981,11 @@ def _starts_with_a_name(after):
     return bool(re.match(r"[ ,]*(?!I\b)[A-Z]", after))
 
 
-def _opens_clause(word):
+def opens_clause(word):
     return word in CLAUSE_STARTS or word.split("'")[0] in SUBJECTS | DETERMINERS
 
 
-def _full_clause(after):
+def full_clause(after):
     """Can this stand alone in place of the deleted sentence? A few words such as
     "Tuesday" or "the blue one" replace only a part of it."""
     sentence = re.split(r"[.!?]+(?:\s|$)|\n", after[:LOOK_BACK].strip())[0]
@@ -970,8 +1004,13 @@ def _full_clause(after):
         # "It's on Tuesday" still talks about the deleted sentence.
         return len(words) > 4 or (first in ("i", "we", "you") and len(words) > 2 and words[1] != "and")
     if first in DETERMINERS | {"a", "an"}:
-        for w in words[1:]:
-            if w in VERBS or re.search(r"[a-z]'(?:s|re|ll)$", w):
+        for w, before, following in zip(words[1:], words, words[2:] + [""]):
+            if w in VERBS - NOUN_LIKE_VERBS or re.search(r"[a-z]'(?:s|re|ll)$", w):
+                return True
+            # "The tests need work." and "The plan may change.", but not "my work phone" or "the twelfth of May"
+            if w in NOUN_LIKE_VERBS and following and (
+                    before != "of" and following.isalpha() and following not in MORE_PREPOSITIONS | {"at", "in", "on", "and", "or"}
+                    if w == "may" else before.endswith("s") != w.endswith("s")):
                 return True
             if w in SUBJECTS | {"that", "which", "who", "where"}:
                 return False  # "the one that is blue"
@@ -1047,16 +1086,20 @@ def _apply_cuts(text):
                 return original, False
         elif not re.match(r"(?i) (?:the|i|we|it|it's|let's|you|they|my|our) ", after):
             return original, False  # "cut that wire"
-        if after.strip(" .!") and not _full_clause(after):
+        if after.strip(" .!") and not full_clause(after):
             return original, False  # also a second "scratch that"
         # "Scratch that. That was a mistake.": it may be about the command or about the sentence before.
-        if _is_remark_or_unclear(re.split(r"[.!?](?:\s|$)", after.strip())[0]):
+        following = re.split(r"[.!?](?:\s|$)", after.strip())[0]
+        if _is_remark_or_unclear(following) or NOT_TO_WRITE.match(following):
             return original, False
         before = lead.rstrip(" ,;:")
         start = _last_sentence(before)
         if start is None:
             return original, False
         deleted = before[start:].strip(" .!?")
+        begin = said_before_it(deleted, after).strip(" ,")
+        if begin and not ONLY_LEAD_WORDS.fullmatch(begin):
+            return original, False  # "Tell Mark the server is down, scratch that, the server is slow."
         if (SEVERAL_CLAUSES.search(deleted) or len(deleted.split()) < 2 or before[:start].strip()
                 and _may_be_a_remark(deleted, before[:start], after)
                 or ONLY_LEAD_WORDS.fullmatch(deleted) or _is_remark_or_unclear(deleted)):
@@ -1202,7 +1245,7 @@ def _is_mark(symbol, before, after, dictated=False):
     following = _next_word(after)
     typed = bool(re.match(r" ?[.,?!;:]", after))
     joined = re.match(r"\W*\w+ ([\w']+)", after) if following in JOINS else None
-    starts = (_opens_clause(following) and following not in JOINS
+    starts = (opens_clause(following) and following not in JOINS
               or bool(joined) and joined.group(1).lower().split("'")[0] in SUBJECTS | {"then"} and _ends_a_clause(clause)
               or bool(re.match(r"[ .,]*[\"\u201cA-Z0-9]", after)))
     if symbol in "?!":
@@ -1316,7 +1359,7 @@ def _time_ends_sentence(clause, after):
     # "Is dinner at 7 p.m. OK if I bring Sam?" may also be "Is Tom here at 7 p.m. Okay, thanks."
     if word.lower() in ("ok", "okay") and (asked or re.match(r"(?i)\W*(?:can|could|shall|should) (?!do\b)", clause)):
         return "maybe"
-    name = word.split("'")[0] == "I" or not (_opens_clause(word.lower()) or word.lower() in OPENERS)
+    name = word.split("'")[0] == "I" or not (opens_clause(word.lower()) or word.lower() in OPENERS)
     if PLACE_TIME.match(after) or re.match(rf"(?i)\s+(?:{ZONES}|{MONTHS})\b", after):
         return "no"
     if re.match(rf"(?i)\s+{DAYS}\b(?!\s+(?:is|was|will|works|we|i)\b)", after):
@@ -1453,9 +1496,9 @@ DESCRIBES_HOW = re.compile(r"(?i:\s*(?:so|really|very|super|totally|pretty|compl
 def _describes(after):
     how = DESCRIBES_HOW.match(after)
     if how:
-        return not (_opens_clause(how.group(1)) or _has_verb([how.group(2)]))
+        return not (opens_clause(how.group(1)) or has_verb([how.group(2)]))
     phrase = DESCRIBES.match(after)
-    return bool(phrase) and not _has_verb(_sentence_words(after)) and not (
+    return bool(phrase) and not has_verb(_sentence_words(after)) and not (
         SUBJECTS | {"me", "him", "us", "them"}) & set(_sentence_words(phrase.group(0)))
 
 
@@ -1544,6 +1587,20 @@ def _trim_item(item):
     item = re.sub(r"^(?:[.-]+(?![\w.]|$))[\s,.:;-]*", "", item).rstrip(" ,;\n")
     item = re.sub(r"(?i)[ ,;.]*\band$", "", item).rstrip(" ,;\n")
     return item if re.search(r"\b\w\.\w\.$", item) else item.rstrip(".")
+
+
+def _bullets(text):
+    """"Bullet point, walking boots. Bullet point, rain jackets.": (text, state) as in _lists."""
+    marks = list(re.finditer(r"(?i)(?:^|(?<=[.!?:,;\n]))\s*(?:(?:next|new) )?bullet(?: point)?[,.:]\s+", text))
+    if len(marks) < 2:
+        return text, "none"
+    items = [text[a.end():b.start()] for a, b in zip(marks, marks[1:])] + [text[marks[-1].end():]]
+    # Where the last one ends is a guess when more follows.
+    if any(re.search(r"[.!?]\s+\S|\n\s*\S", item) or not _trim_item(item) for item in items):
+        return text, "unsure"
+    pre = text[:marks[0].start()].rstrip(" ,.;:\n")
+    lines = ["- " + _capitalize(_trim_item(item), 0) for item in items]
+    return "\n".join(([pre + (":" if pre[-1].isalnum() else "")] if pre else []) + lines), "done"
 
 
 def _digit_list(text):
@@ -1902,7 +1959,7 @@ def _tidy(text):
     last = text.rsplit("\n", 1)[-1]
     ended = re.search(r"[.!?:,;…][\"')\]”’]*$", text[-10:])
     if (text and not ended and (text[-1].isalnum() or text[-1] in "%\"')]”’") and len(text.split()) > 2
-            and not re.match(r"(?i)^(hey|hi|hello|dear)\b", last) and not re.match(r"\d+\. ", last)):
+            and not re.match(r"(?i)^(hey|hi|hello|dear)\b", last) and not re.match(r"(?:\d+\.|-) ", last)):
         text += "."
     return text
 
@@ -1926,6 +1983,8 @@ def clean(text):
         return _squeeze(_settle(out))
 
     text = _squeeze(MARKERS.sub("", text))
+    # "Can you add a, um. A loading spinner": the pause got a full stop.
+    text = re.sub(r"\b(a|an|the|my|our|your|their),? (?:um+|uh+|erm?)[.…,]+ (?i:\1) (?=[a-z])", r"\1 ", text)
     # The rules match straight apostrophes. The speaker's own style comes back at the end.
     curly = "’" in text
     text = re.sub(r"(?<=[A-Za-z])’(?=[A-Za-z])", "'", text)
@@ -1948,7 +2007,9 @@ def clean(text):
     text = step(_discourse_fillers(text), "discourse-filler")
     # A removed filler can uncover a stutter: "the, you know, the report".
     text = step(_remove_stutters(text), "repeat")
-    text, state = _lists(text)
+    text, state = _bullets(text)
+    if state == "none":
+        text, state = _lists(text)
     if state == "unsure":
         flags.append("list")
     text = _tidy(text)

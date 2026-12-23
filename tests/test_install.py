@@ -500,7 +500,9 @@ class FullInstall(Sandbox):
 
     def test_a_claude_that_is_slow_once_is_reported_as_working(self):
         self.write(os.path.join(self.home, "fake-claude.json"), '{"answer": "hang", "times": 1}')
-        r = self.install()  # Codex answers the first time
+        # Both are asked after that, and the first answer counts. The real Codex is the slower one.
+        self.write(os.path.join(self.home, "fake-codex.json"), '{"delay": 0.5}')
+        r = self.install()
         self.assertIn("ask", self.read(os.path.join(self.home, "fake-codex.log")))
         self.assertIn("Claude answered.", r.stdout)
         self.assertNotIn("Warning", r.stdout + r.stderr)

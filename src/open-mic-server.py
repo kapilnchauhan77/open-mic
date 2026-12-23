@@ -871,6 +871,8 @@ SEVERAL = {"two": 2, "couple": 2, "three": 3, "few": 3, "four": 4, "five": 5, "s
 # "Never mind the video and send it": the thing ends where the next clause starts.
 NEVER_MIND_THE = re.compile(r"(?i)never ?mind ((?!(?:that|this|it|(?:the )?last)\b)(?P<the>(?:the|about|my|your|our|his|her|their) )?"
                             r"(?:(?!\b(?:and|but|so|because|then|please|let's|i|we|you|he|she|it|they)\b)[^,.;:!?])*)")
+# "Never mind what the landlord says", but "Never mind what I said"
+NEVER_MIND_WHAT = re.compile(r"(?i)never ?mind (?:what|who|how|why|where|when|if|whether)\b(?! i\b| i've\b)")
 # "Never mind the second one": about something said before, in other words.
 POINTS_BACK = re.compile(r"(?i)\b(?:ones?|parts?|bits?|things?|sentences?|lines?|rest|others?)\b")
 # Words that do not show which sentence they come from: fillers, grammar, units
@@ -916,7 +918,17 @@ SAME_WORDS = ((r"(?<=\d)k\b", " thousand"), (r"\b(\d{1,3}) ?[-–] ?(\d{1,3})\b(
               (r"\bmake (?:it|that) (?=\w)", ""),  # "scratch that, make it sixty"
               (rf"\bhalf past ({HOURS})\b", r"\1 thirty"), (rf"\b(?:a )?quarter past ({HOURS})\b", r"\1 fifteen"),
               (r"\ba (?=hundred|thousand|million|dozen)", "one "), (r"\bone dozen\b", "dozen"),
-              (r"(?<=\d)(?:st|nd|rd|th)\b", ""))
+              (r"(?<=\d)(?:st|nd|rd|th)\b", ""),
+              (r"([$€£]\d+)\.(?=\d\d\b)", r"\1 "), (r"\b(\d+)\.(?=\d\d (?:dollar|euro|pound|buck))", r"\1 "),
+              (rf"\b({A_NUMBER}) and a half\b", r"\1 point five"), (r"\ban? (\w+) and a half\b", r"one point five \1"),
+              *((rf"(?<=\d) ?{short}\b", f" {word}") for short, word in (
+                  ("gb", "gigabytes"), ("mb", "megabytes"), ("kb", "kilobytes"), ("tb", "terabytes"), ("mg", "milligrams"),
+                  ("ml", "milliliters"), ("kg", "kilograms"), ("km", "kilometers"), ("cm", "centimeters"), ("mm", "millimeters"),
+                  ("lbs?", "pounds"), ("oz", "ounces"))),
+              (rf"\b({A_NUMBER}) (?:o'clock )?in the morning\b", r"\1 am"),
+              (rf"\b({A_NUMBER}) (?:o'clock )?(?:in the (?:afternoon|evening)|at night)\b", r"\1 pm"),
+              (r"(?<=met)res?\b", "ers"), (r"(?<=lit)res?\b", "ers"),
+              (r"(?<=\d)\.(?=\d)", " point "), (r"(?<![\w-])[-−](?=\d)", "minus "))
 
 
 def stem(word):
@@ -935,7 +947,7 @@ def compared_words(text):
     # total: the number so far, last: its last part, typed: its digits if it was written with digits, as in "20:05"
     words, total, last, typed, digits = [], None, None, "", ""
     for token in re.findall(r"\d+|[^\W\d_]+|[.,;!?](?=\s)", text) + [""]:
-        value = int(token[:15]) if token.isdigit() else VALUES.get(token)
+        value = int(token[:15]) if token.isdecimal() else 0 if token == "oh" and total is not None else VALUES.get(token)
         if token in TIMES and total is not None:
             total = total // 1000 * 1000 + total % 1000 * 100 if token == "hundred" else total * TIMES[token]
             last, typed = TIMES[token], ""
@@ -943,7 +955,10 @@ def compared_words(text):
             total, last, typed = total + value, value, ""  # "twenty five"
         elif value is not None and total is not None and last in TIMES.values() and value < last:
             total, last, typed = total + value, value, ""  # "four hundred twenty"
-        elif not (token == "and" and last in TIMES.values()) and not (token == "point" and total is not None):
+        elif token == "point" and total is not None:  # "two point five" and "2.5"
+            digits += (typed or str(total)) + "."
+            total = last = None
+        elif not (token == "and" and last in TIMES.values()):
             if total is not None:
                 digits += typed or str(total)
             total = last = value
@@ -962,7 +977,7 @@ SHORT_NOT_TELLING = {stem(word) for word in NOT_TELLING}
 
 def weight(word):
     """How much a word shows about where it comes from: little, much, or most for a number."""
-    return 1 if word in SHORT_NOT_TELLING else 8 if word.isdigit() else 6
+    return 1 if word in SHORT_NOT_TELLING else 8 if word[0].isdigit() else 6
 
 
 def telling_words(text):
@@ -991,17 +1006,219 @@ ITEM_NUMBER = re.compile(rf"(?i)\s*(?:(?:number )?(?:{A_NUMBER})[,.:)]|[-*•])\
 CORRECTS = re.compile(r"(?i)\b(?:no|sorry|i mean|i meant|actually|wait|rather|correction|instead|make (?:it|that))\b")
 
 
-def kind_of_remark(part, before, whole=True):
-    """Is this about the words before it, so that a command reaches past it: "yes", "no" or "maybe"?"""
+# "Let's just scratch that.": these words are part of the command.
+LEADS_TO_IT = re.compile(rf"(?i)[\s,]*(?:(?:{cleanup_rules.LEAD_WORDS}|eh|ah|ugh|hm+|nah|nope|let's|let me|let us|maybe|just|please|can we|could we|we can|we should|"
+                         r"i think we should|i(?:'d| would) like to|i want to|i(?:'ll| will)|go ahead and|and|then)[\s,]*)+")
+IS_ABOUT_IT = re.compile(r"(?i)\b(?:it|that|this|one|i|i'm|i'll|i've|me|my)\b")
+JUDGES = re.compile(r"(?i)\b(?:too|not|no|wrong|never)\b|n't\b")
+
+
+# "I told him never mind", "People forget that.", "The judge will strike that.": nothing is taken back.
+REPORTS_IT = re.compile(r"(?i)(?:\b(?:to|will|would|people|they|he|she|you|everyone|everybody|nobody|always|often|never|must|had|have|has|not|cannot|\w+n't)\s*$"
+                        r"|\b(?:told|tell|tells|said|says|say|asked|wrote|answered|replied)(?: (?!that\b)[\w'-]+)?[\s,:]*$)")
+
+
+def kind_of_remark(part, before, whole=True, after=""):
+    """Is this about the words before it, so that a command reaches past it: "yes", "no" or "maybe"?
+    `after` is what follows the command."""
     said = part.strip(" .,!?…")
+    if not whole and LEADS_TO_IT.fullmatch(part):
+        return "yes"
+    if cleanup_rules.NOT_TO_WRITE.match(said):
+        return "yes"
+    if whole and cleanup_rules.says_again(part, after):
+        return "no"  # "I'd say we cache it. Scratch that. I'd say we load it first."
+    kind = kind_by_words(part, before, said, whole)
+    again = cleanup_rules.says_again(before, after) and not cleanup_rules.says_again(part, after)
+    if again and whole and (kind == "maybe" or IS_ABOUT_IT.search(part) or len(said.split()) < 3
+                            or before.lower().split()[:3] == after.lower().split()[:3]):
+        return "yes"  # "The wedding is in Lisbon. I got that mixed up. Scratch that. The wedding is in Porto."
+    if (kind == "maybe" and whole and THAT_IS.match(said) and not JUDGES.search(said) and not ABOUT_SPEAKING.search(said)
+            and not telling_words(part) & ABOUT_WORDS and len(telling_words(part)) > 1):
+        return "no"  # "That was his third surgery."
+    return kind
+
+
+# "Scratch that, dumb question.", "Cut that, that sounds rude.", "Delete that, not relevant."
+JUDGING = "|".join(sorted(cleanup_rules.REMARKS_ON_WORDS - {"start", "over", "try", "moment", "minute", "second", "sec"})) + (
+    "|relevant|irrelevant|important|needed|necessary|formal|informal|long|short|vague|blunt|aggressive|negative|personal|confusing|"
+    "unclear|redundant|obvious|cheesy|pushy|desperate|blame|excuses|complaining|emotional|direct|strong|polite|childish|repetitive|"
+    "private|confidential|secret|nice|fair|accurate|kind|professional|appropriate|dramatic|outdated|angry|technical|detailed|much|problem|point")
+ABOUT_THE_WORDS = re.compile(
+    rf"(?i)(?:(?:a |that's a |that was a )?(?:dumb|stupid|silly|bad|terrible|wrong|poor) \w+|long story|never mind|too (?:{JUDGING})"
+    r"|(?:not|no longer) (?:relevant|important|needed|necessary|true|right|correct|interesting|helpful)|no need(?: to (?!be\b)[\w']+(?: [\w']+){0,5})?"
+    r"|let me (?:rephrase|reword|restart|redo|start (?:over|again)|try again|say (?:that|it|this) (?:again|differently|better)|put (?:that|it) differently)"
+    r"(?: (?:that|it|this))?"
+    r"|(?:that|this) (?:just |only )?(?:sounds?|sounded|reads|came out)(?: [\w']+){1,6}"
+    r"|(?:no,? )?(?:i|we) (?:can't|cannot|shouldn't|won't) (?:write|say|send|put) (?:that|this|it)|no,? (?:i'm|we're|it's|he's|she's|they're|that's) not"
+    r"|(?:that|this) (?:not|isn't|wasn't) it|(?:that|this)'s not it"
+    rf"|(?:it|i) (?:just |only )?(?:sounds?|sounded|looks?|looked) (?:[\w']+ ){{0,4}}(?:{JUDGING})"
+    r"|(?:that|this)(?: just| only)?(?:'s| is| was| looks?| feels?| seems?| hides?| makes?| isn't| wasn't| doesn't)(?: [\w']+){0,5}"
+    rf" (?:{JUDGING})(?: [\w']+){{0,2}}|(?:i|it) sound(?:s|ed)?(?: [\w']+){1,6}|i'm not sure(?: (?:about|of) (?:that|this|it)| yet)*)")
+
+
+def is_about_the_words(part, before):
+    """Is what follows a command only about the words that go, as in "Cut that, that sounds rude."? It may go too.
+    Everything else must stay, a reason too: "it's closed" after "The office is open" is news."""
+    said = part.strip(" .,!?…")
+    if part.rstrip().endswith("?") or CORRECTS.match(said):
+        return False
+    if cleanup_rules.NOT_TO_WRITE.match(said) or cleanup_rules.is_aside(said):
+        return True
+    new = [word for word in re.findall(r"[\w']+", said)[1:] if word[0].isupper() and word.split("'")[0] != "I"]
+    return (bool(ABOUT_THE_WORDS.fullmatch(said)) and not new and not any(word[0].isdigit() and word != "1" for word in compared_words(said))
+            and not says_the_opposite(said, before))
+
+
+def says_the_opposite(said, before):
+    """"That's not Ben" after "Ben is coming"."""
+    return bool(re.search(r"(?i)\bnot\b|n't\b", said)) and bool(telling_words(said) & telling_words(before))
+
+
+NEGATIONS = {"not", "no", "never", "without", "nobody", "nothing", "none"}
+
+
+def is_a_sentence(text):
+    """Can it stand alone? "He'll call back" can, and "the blue one" or "it's on Tuesday" may only replace a part."""
+    return cleanup_rules.full_clause(text) or bool(re.match(r"(?i)[\s,]*(?:he|she|they|there(?:'s|’s| is| are))\b(?! and\b)", text))
+
+
+def only_its_last_clause_went(text, answer):
+    """"The sofa arrived and the lamp is broken": may be only the lamp is taken back. Not so in "blue tiles and a grey sink"."""
+    first, _, last = re.sub(r"(?i),? (?:and|but|so) ", "\n", text.lower()).rpartition("\n")
+    return bool(first) and cleanup_rules.has_verb(re.findall(r"[\w']+", last)) and not (
+        telling_words(first) - answer or (telling_words(last) - telling_words(first)) & answer)
+
+
+def is_repaired(unit, new, answer):
+    """Is the sentence in the answer with the new words exactly where the old ones were? "Pain in the left knee
+    since Monday, scratch that, right knee" gives "Pain in the right knee since Monday". Returns the words that went, or None if it is not."""
+    old = unit.words
+    fresh = compared_words(re.sub(rf"(?i)^[\s,]*(?:(?:{cleanup_rules.LEAD_WORDS}|just|so|and|but)\b[\s,]*)+", "", new.text))
+    if len(fresh) < 1 or not {word for word in fresh if weight(word) > 1}:
+        return None
+    whole = is_a_sentence(new.text)
+    one = bool(ONE.search(new.text)) and fresh[-1] == "1" and len(fresh) > 1
+    if one and not any(answer[i:i + len(fresh)] == fresh for i in range(len(answer))):
+        fresh.pop()  # "the black jacket, scratch that, the brown one": "the brown jacket"
+    else:
+        one = False
+    places = same_places(old, fresh)
+    for at in range(1, len(answer) - len(fresh) + 1):
+        if answer[at:at + len(fresh)] != fresh:
+            continue
+        for start in range(1, min(at, len(old)) + 1):  # old[:start] stands right before the new words
+            lead = 0
+            while lead < start and answer[at - start + lead:at] != old[lead:start]:
+                lead += 1
+            if not start - lead or any(weight(word) > 1 or word in NEGATIONS for word in old[:lead]):
+                continue
+            rest = answer[at + len(fresh):]
+            for end in range(start + 1, len(old) + 1):
+                gone, kept = old[start:end], old[end:]
+                telling = {word for word in gone if weight(word) > 1}
+                lost = set(gone) - set(fresh)
+                adds = not lost and len(fresh) > len(gone)  # "on Tuesday, scratch that, Tuesday morning"
+                if not lost and not adds or kept and rest[:len(kept)] != kept:
+                    continue
+                if (sum(word[0].isdigit() for word in gone) > sum(word[0].isdigit() for word in fresh)
+                        and sum(weight(word) > 1 for word in fresh) < 3):
+                    continue  # "300" cannot stand for "500 to savings and 200 to checking"
+                if whole:
+                    fits = not kept and gone[:2] == fresh[:2]  # "I should move them to the shed", "to the wall"
+                else:
+                    # "Pain in the left knee since Monday": more than the new words replace may not go.
+                    # A number stands for the last number: "500 to savings and 200 to checking, scratch that, 300".
+                    fits = (bool(telling & set(fresh)) or fresh[0][0].isdigit() and gone[0][0].isdigit() and not any(word[0].isdigit() for word in kept)
+                            or one and gone[0] == fresh[0] and len(gone) == len(fresh)
+                            or bool(places) and start == places[-1] and len(telling) <= max(1, sum(weight(word) > 1 for word in fresh))
+                            if kept else len(telling - set(fresh)) <= max(1, len(set(new.telling) - set(old))))
+                if fits:
+                    return lost
+    return None
+
+
+WEEKDAYS = {stem(day) for day in """monday tuesday wednesday thursday friday saturday sunday tomorrow today tonight yesterday
+january february march april may june july august september october november december""".split()}
+PLACE_WORDS = {stem(word) for word in """to by for with at on in from until before after under behind above below near into onto inside
+outside between beside""".split()}
+
+
+def has_number(words):
+    """Is one of the words a number?"""
+    return any(word[0].isdigit() for word in words)
+
+
+def same_places(old, fresh):
+    """Where the old sentence has a phrase like the new one: "for four" for "for five", and not "at seven"."""
+    return [i for i, word in enumerate(old[:-1]) if word == fresh[0] and word in PLACE_WORDS
+            and has_number(old[i + 1:i + 3]) == has_number(fresh[1:3])]
+
+
+def replaced_too_early(unit, new, answer, others):
+    """"Lunch on Monday and dinner on Tuesday, scratch that, Wednesday" means the dinner: did the lunch move instead?"""
+    old, fresh = unit.words, [word for word in new.words if word not in ("so", "and", "but", "just")]
+    if not fresh or cleanup_rules.full_clause(new.text):
+        return False
+
+    def stayed(word):
+        return answer.count(word) > others[word]
+
+    days = [word for word in old if word in WEEKDAYS]
+    if len(set(days)) > 1 and set(fresh) & WEEKDAYS and days[-1] not in fresh and stayed(days[-1]):
+        return True
+    names = names_in(unit.text)
+    if len(names) > 1 and set(new.telling) == set(names_in(new.text)) and stayed(names[-1]) and not all(map(stayed, names[:-1])):
+        return True  # "Alice reviews the backend and Omar the frontend, scratch that, Lena."
+    if len(fresh) > 1 and old.count(fresh[-1]) > 1:  # "the left pin and the right pin, scratch that, the middle pin"
+        last = len(old) - 1 - old[::-1].index(fresh[-1])
+        if old[last - 1] != fresh[-2] and any(answer[i:i + 2] == old[last - 1:last + 1] for i in range(len(answer))):
+            return True
+    names = names_in(unit.text) + names_in(new.text)
+    if len(old) <= 40 and len(fresh) <= 12:
+        before = " " + " ".join(main_words(answer)) + " "
+        named = frozenset(names)
+        fits = []
+        for start in range(len(old)):
+            for end in range(start + 1, len(old) + 1):
+                gone, now = main_words(old[start:end]), " ".join(main_words(old[:start] + fresh + old[end:]))
+                if main_words(old[:start]) and gone and main_words(fresh) and f" {now} " in before:
+                    rest = main_words(old[end:])
+                    fits.append(may_go(old, start, end, fresh, False, named) or not rest and not any(f" {now} {word} " in before for word in gone))
+        if fits and not any(fits):
+            return True  # "Buy apples and pears, scratch that, plums."
+    places = same_places(old, fresh)
+    if not places and fresh[0] in PLACE_WORDS:  # "in the fridge and in the drawer, scratch that, on the shelf"
+        places = [i for i, word in enumerate(old[:-1]) if word in PLACE_WORDS and has_number(old[i + 1:i + 3]) == has_number(fresh[1:3])]
+        places = places if len(places) > 1 else []
+    if not places:
+        return False
+    last = old[places[-1]:places[-1] + (2 if has_number(old[places[-1] + 1:places[-1] + 2]) else 3)]  # "to finn"
+    return last != fresh[:len(last)] and any(stayed(word) for word in last if weight(word) > 1) and any(
+        answer[i:i + len(last)] == last for i in range(len(answer)))
+
+
+def names_in(text):
+    """The words with a capital, also the first one when there are others."""
+    names = [stem(word.lower()) for word in re.findall(r"\b[A-Z][a-z]+\b", text)]
+    return [word for word in names if weight(word) > 1 and word not in WEEKDAYS and word not in cleanup_rules.IMPERATIVES]
+
+
+BROKEN_OFF = re.compile(r"(?i)\b(?:can|could|will|would|should) (?:you|we|i)\b")  # "Also, could you, no, scratch that."
+
+
+def kind_by_words(part, before, said, whole):
+    broken_off = not whole and BROKEN_OFF.search(part)
     remark = SHORT_REMARK.fullmatch(said)
+    if re.match(r"(?i)(?:that|too|no|i|we)\b(?!.*\b(?:much|long|short)$)", said) and is_about_the_words(part, before):
+        return "yes"  # "That's too negative, cut that."
     if (cleanup_rules.is_aside(part) or cleanup_rules.ONLY_LEAD_WORDS.fullmatch(said)
             or remark and (not remark.group("not") or remark.group("not").lower() in re.findall(r"[\w'-]+", before.lower()))):
         return "yes"
     if not telling_words(part):
-        return "maybe" if not whole or any(p.match(said) for p in (THAT_IS, MAY_BE_A_REMARK)) or ABOUT_SPEAKING.search(part) else "no"
+        return "maybe" if not whole and not broken_off or any(p.match(said) for p in (THAT_IS, MAY_BE_A_REMARK)) or ABOUT_SPEAKING.search(part) else "no"
     if (cleanup_rules.may_be_aside(part) and len(telling_words(part) - ABOUT_WORDS) < 2 or not part.rstrip().endswith("?")
-            and (THAT_IS.match(said) or MAY_BE_A_REMARK.fullmatch(said)) or not whole and len(telling_words(part)) < 2):
+            and (THAT_IS.match(said) or MAY_BE_A_REMARK.fullmatch(said)) or not whole and not broken_off and len(telling_words(part)) < 2):
         return "maybe"
     return "no"
 
@@ -1020,8 +1237,193 @@ class Unit:
                                                   or not whole)
         # Is it in the answer, more than half of it, with everything that it tells, and word for word?
         self.kept = self.mostly = self.intact = self.verbatim = False
+        self.reason = False  # why the words before a command go
         self.new = 0  # telling words in its place that nobody said
         self.complete = False  # nothing of it is missing that a cleanup would leave
+
+
+# A cleanup may leave these out.
+MAY_BE_DROPPED = {stem(word) for word in """also too maybe quite still please very pretty kind sort again already anyway even bit little lot
+guys thing things thanks great good yep nope perhaps probably though then basically literally honestly actually obviously definitely totally
+following follow want need use people think fine got get till until""".split()}
+# "5 mg, no wait, 10 mg", "Monday, I mean Tuesday"
+MARKER = re.compile(r"(?i)(?:(?:^|[,;.–—]\s*|\s-+\s)(?:(?:no|oh|wait|sorry|actually|i mean|i meant|rather|or rather|correction|well|hold on|hang on|"
+                    r"make (?:it|that)|let's say)\b(?! (?:about|for the|that|to (?:hear|say|bother))\b)(?=[\s,;.–—-])[\s,;.–—-]*)+"
+                    r"|\s(?:(?:no|oh|or|wait|sorry|i) (?:no|wait|sorry|mean|meant|rather)|sorry(?! (?:about|for the|that|to (?:hear|say|bother))\b)|actually(?= \d))\b[\s,;.–—-]*)")
+NEGATED = re.compile(r"(?i)\b(?:not(?! it\b)|never|without|nobody|nothing|none|cannot|dunno)\b|n[’']t\b|\bno (?!(?:wait|no|sorry|actually|oh|i|we|you|he|she|it|they|that|this|the|problem|worries)\b)(?=\w)")
+HALF = re.compile(r"(?i)\bhalf\b(?! past)")
+
+
+def segments(text):
+    """The parts of a sentence between the words that correct it. An "actually" at its start corrects nothing in it."""
+    parts = [part for part in MARKER.split(text) if part and re.search(r"\w", part)]
+    first = [] if MARKER.match(text) else parts[:1]
+    return first + [re.sub(r"(?i)^[\s,]*not [^,.;]+, ", "", part) for part in parts[len(first):]]  # "sorry, not peanuts, cashews"
+
+
+JOINED = re.compile(r"(?<=\d) (?=\d)")  # "one thirty over ninety" and "130/90"
+# Small words that must be in the answer.
+MUST_STAY = {stem(word) for word in "right left half only never not without maybe am pm".split()}
+
+
+def main_words(words):
+    """The words that a correction or its answer can't lose."""
+    words = ["not" if word in ("t", "cannot") else word for word in words]  # "don't"
+    return [word for word in words if word in MUST_STAY or weight(word) > 1 and word not in MAY_BE_DROPPED]
+
+
+def may_go(old, start, end, new, one, names=frozenset()):
+    """May a correction replace old[start:end] with the new words? It does so at the last place that fits."""
+    gone, rest = old[start:end], old[end:]
+    main, instead = main_words(gone), main_words(new)
+    if not main or not instead and not one:
+        return False
+    if start == 0 and not main_words(rest) and new[:2] == old[:2]:
+        return True  # "Emma will not come, no wait, Emma will come but late"
+    if "and" in gone and "and" not in new and "with" not in gone[:gone.index("and")] and main_words(old[start + gone.index("and"):end]) and main_words(gone[:gone.index("and")]):
+        return False  # "some butter and two onions, no, three onions": the butter stays
+    if times(old[max(0, start - 1):end]) and not has_number(new) and not set(new) & (TIME_WORDS | WEEKDAYS) and new[0] not in ("i", "we"):
+        return False  # "at the library on Friday, no, at the town hall": it is still on Friday
+    if set(main) & {"not", "never", "without", "only"} - set(instead) or "half" in main and len(main) > 2 and "half" not in instead:
+        return False  # "Don't park in the front yard, I mean the back yard"
+    if one:
+        return len(main) == 1 and bool(main_words(rest[:1]))
+    places = same_places(old, new)
+    if places and main_words(old[:start]) != main_words(old[:places[-1]]) and not set(main) & set(instead):
+        return False  # "in the cupboard under the stairs, sorry, in the attic"
+    if len(set(main) - set(instead)) > max(1, len(instead)) and not (places or set(main) <= set(replaced_end(old, new))):
+        return False
+    if not main_words(rest):
+        return True
+    same = set(main) & set(instead)
+    if same:  # "two litres of milk, actually three litres"
+        return not same & set(rest)
+    if names and set(instead) <= names:
+        return set(main) <= names and not set(rest) & names
+    if set(new) & WEEKDAYS:
+        return bool(set(gone) & WEEKDAYS) and not set(rest) & WEEKDAYS
+    if has_number(new):
+        if len(new) > 1 and not places and not times(new) and not times(old[max(0, start - 1):end]):
+            rest = [word for word in rest if word not in times(rest)]  # "for four at seven, make that six people"
+        return has_number(gone) and not has_number(rest)
+    if new[0] in ARTICLES and set(old[max(0, start - 1):start + 1]) & ARTICLES and next(iter(rest)) in PLACE_WORDS:
+        return not set(rest) & ARTICLES  # "I took the old bike to work, no, the car"
+    return bool(places)
+
+
+def stands_corrected(text, answer):
+    """Is a corrected sentence in the answer as the old one with the new words in the place of some of its words?
+    None if that can't be told, as when the correction is a sentence of its own."""
+    parts = segments(text)
+    if not 1 < len(parts) < 6 or len(text.split()) > 80:
+        return None
+    names = frozenset(names_in(text))
+    options, words, answer = [compared_words(parts[0])], answer, " " + " ".join(main_words(answer)) + " "
+    for number, part in enumerate(parts[1:], 2):
+        pieces = part.split(",")
+        if is_a_sentence(pieces[0]) or is_a_sentence(part) and len(pieces) < 2:
+            return None
+        new = compared_words(part)
+        cuts = {len(compared_words(",".join(pieces[:i]))) for i in range(1, len(pieces) + 1)} | {len(new)}
+        ones = {cut - 1 for cut in cuts if cut > 1 and new[cut - 1] in ("1", "ones") and re.search(r"(?i)\bones?\b", part)}
+        found = {}
+        for old in options:
+            for start in range(max(0, len(old) - 40), len(old)):
+                for end in range(start + 1, len(old) + 1):
+                    for cut, one in [(cut, False) for cut in cuts] + [(cut, True) for cut in ones]:
+                        if not may_go(old, start, end, new[:cut], one, names):
+                            continue
+                        said = set(old[:start]) & MUST_STAY & {"only", "not", "never"}  # "only in Firefox, no, only in Safari"
+                        now = old[:start] + [word for word in new[:cut] if word not in said] + old[end:] + new[cut + one:]
+                        key = " ".join(main_words(now))
+                        if number == len(parts) and (f" {key} " in answer or f" {JOINED.sub('', key)} " in JOINED.sub("", answer)) and not (
+                                not main_words(old[:start]) and f" {main_words(old[start:end])[-1]} {key} " in answer  # "to Marta and Helen"
+                                or not main_words(old[end:]) and any(f" {key} {word} " in answer for word in main_words(old[start:end])[-1:] if word not in new)
+                                or new[0] in PLACE_WORDS and not same_places(old, new) and set(old[max(0, start - 3):end]) & PLACE_WORDS
+                                and not any(words[i:i + 2] == new[:2] for i in range(len(words)))):  # "under the flowerpot"
+                            return True
+                        if len(found) < 200:
+                            found[key] = now
+        options = list(found.values())
+    return False
+
+
+def is_corrected(text, in_order, new=0):
+    """Does the answer hold the corrected sentence: all of the last part, and of the parts before no less than the correction replaces?"""
+    stands = stands_corrected(text, in_order)
+    if stands is not None:
+        return stands
+    answer, parts = set(in_order), [compared_words(part) for part in segments(text)]
+    if len(parts) < 2:
+        return False
+    if ONE.search(text) and parts[-1][-1:] == ["1"]:
+        parts[-1].pop()  # "the small suitcase, no, the big one"
+    for part, later in zip(parts, parts[1:]):
+        telling, instead = ({word for word in words if weight(word) > 1} - MAY_BE_DROPPED for words in (part, later))
+        lost, replaced = telling - answer - instead, replaced_end(part, later)
+        if times(part) - answer and not has_number(later) and not set(later) & (TIME_WORDS | WEEKDAYS) and not is_a_sentence(" ".join(later)):
+            return False  # "at the library on Friday, no, at the town hall": it is still on Friday
+        if len(lost) > max(1, len(instead - telling)) + new and not lost <= set(replaced):
+            return False
+        # "under the mat, no wait, in the flowerpot"
+        if lost and replaced and replaced[0] in PLACE_WORDS and replaced[0] != later[0] and not any(
+                in_order[i:i + 2] == later[:2] for i in range(len(in_order))):
+            return False
+    # "make that two at night": the "two" of "two in the morning" does not do.
+    last = parts[-1][:2]
+    if len(last) > 1 and last[0][0].isdigit() and any(last[0] in part for part in parts[:-1]) and (weight(last[1]) > 1 or last[1] in PLACE_WORDS | {"am", "pm"}) and not any(
+            in_order[i:i + 2] == last for i in range(len(in_order))) and not new:
+        return False
+    if "".join(word for word in parts[-1] if word[0].isdigit()) in answer:  # "one thirty over ninety" and "130/90"
+        answer |= {word for word in parts[-1] if word[0].isdigit()}
+    if set(main_words(parts[-1])) & MUST_STAY - {"am", "pm"} - answer - {"not"}:
+        return False
+    return len({word for word in parts[-1] if weight(word) > 1} - MAY_BE_DROPPED - answer) <= new
+
+
+ONE = re.compile(r"(?i)\b(?:the|an?|my|that|this) (?:[\w'-]+ ){1,3}ones?[\s.,!?…]*$")
+ARTICLES = {"the", "a", "an", "my", "your", "our", "his", "her", "their"}
+
+
+TIME_WORDS = {stem(word) for word in "week weekend month year day morning afternoon evening night noon midnight now later soon earlier".split()}
+
+
+def times(words):
+    """The days, and the numbers in "at 6" and "by 5"."""
+    return {word for before, word in zip([""] + words, words)
+            if word in WEEKDAYS or word[0].isdigit() and before in ("at", "by", "on", "until", "before", "after")}
+
+
+def replaced_end(part, later):
+    """What "at the office" replaces in "at the main station": all from the last such word on."""
+    group = next((group for group in (PLACE_WORDS, ARTICLES) if later and later[0] in group), ())
+    places = [i for i, word in enumerate(part) if word in group]
+    same = [i for i, word in enumerate(part) if later and word == later[0] and word in PLACE_WORDS]
+    if same and not any(word in WEEKDAYS or word[0].isdigit() for word in part[same[-1]:]):
+        return part[same[-1]:]  # "at the library on King Street, no, at the town hall"
+    return part[places[-1]:] if places else []
+
+
+def that_counts(text):
+    """The part of a sentence that holds after its corrections. A "not" stays when only a detail is corrected."""
+    parts = segments(text)
+    if len(parts) < 2 or is_a_sentence(parts[-1]) or parts[-1].lower().split()[:2] == parts[0].lower().split()[:2]:
+        return parts[-1] if parts else ""
+    return max(reversed(parts), key=lambda part: len(NEGATED.findall(part)))
+
+
+def lost_a_small_word(said, final):
+    """Is a "not", "half" or "only" missing that turns the meaning around?"""
+    said = " ".join(map(that_counts, said))
+    return (len(NEGATED.findall(final)) < len(NEGATED.findall(said))
+            or bool(HALF.search(said)) and not re.search(r"(?i)\bhalf\b|[.,]5|:30|½|50", final)
+            or bool(re.search(r"(?i)\bonly\b", said)) and not re.search(r"(?i)\b(?:only|just|except|unless)\b", final))
+
+
+def answer_parts(words):
+    """The numbers inside the numbers: "130/80" counts as 13080 and holds 130 and 80."""
+    return {word[start:end] for word in words if word.isdigit() and len(word) < 13
+            for start in range(len(word)) for end in range(start + 1, len(word) + 1)}
 
 
 def align(units, final):
@@ -1083,9 +1485,11 @@ def align(units, final):
         unit.verbatim = len(spots) == len(unit.words) and spots[-1] - spots[0] == len(spots) - 1
         unit.new = new
     for unit in units:
-        lost = set(unit.telling) - set(answer)
-        few = len(lost) <= unit.new + (len(set(unit.telling)) > 2) and (unit.new or not any(word.isdigit() and word != "1" for word in lost))
-        unit.complete = unit.kept and (few or bool(CORRECTS.search(unit.text)))
+        lost = {word for word in set(unit.telling) - set(answer) if word not in MAY_BE_DROPPED}
+        other_number = any(word[0].isdigit() and word not in said for word in answer)
+        few = len(lost) <= unit.new and (
+            unit.new and not other_number or not any(word[0].isdigit() and word != "1" for word in lost))
+        unit.complete = unit.kept and (few or is_corrected(unit.text, answer, unit.new))
 
 
 def how_many(command):
@@ -1130,13 +1534,13 @@ def split_at_commands(ruled):
             if isinstance(part, Unit) or part[0].group().lower() not in ("never mind", "nevermind") or not isinstance(following, tuple)]
 
 
-def reached(stack, count):
+def reached(stack, count, after):
     """The groups of units that a command after `stack` can take back when it takes `count` sentences."""
     groups, group = [], []
     for place in range(len(stack) - 1, -1, -1):
         unit = stack[place]
         group = group + [unit]
-        kind = kind_of_remark(unit.text, stack[place - 1].text if place else "", unit.whole)
+        kind = kind_of_remark(unit.text, stack[place - 1].text if place else "", unit.whole, after)
         if kind == "yes" and place:
             continue
         if kind == "maybe" and count == 1:
@@ -1148,23 +1552,56 @@ def reached(stack, count):
     return groups + [group] if group else [[]]
 
 
+def lost_the_last_words(unit, number, answer):
+    """Is all of a sentence there but its last words, as after "remove the last two words"?"""
+    spots = [match.start() for match in re.finditer(r"[\w'’$€£.,:-]*\w", unit.text)]
+    if len(spots) <= number:
+        return not unit.kept
+    head, tail = compared_words(unit.text[:spots[-number]]), compared_words(unit.text[spots[-number]:])
+    telling = {word for word in tail if weight(word) > 1} - set(head)
+    return all(word in answer for word in head if weight(word) > 1) and not telling & answer and not unit.verbatim
+
+
+def lost_the_last_items(unit, number, answer):
+    """The same for the items of a list in a sentence, or None if there is no list."""
+    items = [telling_words(item) for item in re.split(r"(?i),|\band\b|\bor\b", unit.text)]
+    items = [item for item in items if item]
+    if "," not in unit.text or len(items) <= number:
+        return None
+    return set().union(*items[:-number]) <= answer and not any(item <= answer for item in items[-number:])
+
+
+def as_said(final, ruled):
+    """The answer with names split where the dictation splits them: "Rabbit MQ" for "RabbitMQ"."""
+    words = re.findall(r"[^\W\d_]+", ruled)
+    known = {word.lower() for word in words}
+    split = {(one + two).lower(): f"{one} {two}" for one, two in zip(words, words[1:]) if len(one) > 1 and len(two) > 1}
+    return re.sub(r"[^\W\d_]+", lambda word: word.group() if word.group().lower() in known else split.get(word.group().lower(), word.group()), final)
+
+
 def can_be_the_answer(final, ruled):
     """Do the commands in the dictation explain everything that is not in the answer, and did they take something along?
 
     A command either stays as said, because it asks the reader, or it goes together with the words it takes back."""
     parts = split_at_commands(ruled)
-    final = re.sub(r"(?m)^\s*(?:\d+[.)]|[-*•])\s+", "", final)
+    final = as_said(re.sub(r"(?m)^\s*(?:\d+[.)]|[-*•])\s+", "", final), ruled)
     answer = compared_words(final)
     said = sum(len((part if isinstance(part, Unit) else part[2]).words) for part in parts)
     if said * len(answer) > MOST_COMPARED or len(parts) > MOST_PARTS:
         return False
-    answer = set(answer)
+    whole_answer, in_order, answer = final, answer, set(answer)
     align([part if isinstance(part, Unit) else part[2] for part in parts], final)
     for place, part in enumerate(parts):  # what people say about their own words beside a command may go
         if isinstance(part, Unit) and any(isinstance(other, tuple) for other in parts[max(0, place - 1):place + 2]):
             after = place and isinstance(parts[place - 1], tuple)
-            part.optional |= (not part.telling and bool(ABOUT_SPEAKING.search(part.text)) or cleanup_rules.is_aside(part.text) or part.words == [stem("please")]
-                              or bool(after) and cleanup_rules.may_be_aside(part.text))
+            if after and not part.whole:
+                earlier = [unit.text for unit in parts[:place] if isinstance(unit, Unit) and unit.telling]
+                told = place + 1 < len(parts) and isinstance(parts[place + 1], Unit) and set(part.telling) <= set(parts[place + 1].telling)
+                part.reason = bool(earlier) and (is_about_the_words(part.text, earlier[-1])
+                                                 or bool(part.telling) and told)  # "it was bed eight. Bed eight had a fall."
+                part.optional |= part.reason
+            part.optional |= (cleanup_rules.is_aside(part.text) or part.words == [stem("please")]
+                              or not after and not part.telling and bool(ABOUT_SPEAKING.search(part.text)))
     tried = [0]
 
     def is_still_there(unit, whole, others):
@@ -1179,16 +1616,40 @@ def can_be_the_answer(final, ruled):
             return False
         if place == len(parts):
             others = {word for unit in stack for word in unit.telling}
+            if any(whole == "all" and len((answer & set(unit.telling)) - others - MAY_BE_DROPPED) > 1
+                   and not only_its_last_clause_went(unit.text, answer) for unit, whole in gone):
+                return False  # half of the sentence is still there
             return (all(unit.complete or unit.optional for unit in stack)
+                    and not lost_a_small_word([unit.text for unit in stack if not unit.optional], whole_answer)
                     and not any(is_still_there(unit, whole, others) for unit, whole in gone))
         part = parts[place]
         if isinstance(part, Unit):
             return explains(place + 1, stack + [part], gone)
         cut, named, command, asked = part
+        following = []  # what may stand in place of the words that go
+        for unit in parts[place + 1:place + 3]:
+            if isinstance(unit, tuple):
+                break
+            following.append(unit)
+            if not unit.reason:
+                break
+        rest = following[0].text if following else ""
+        after = following[-1].text if following else ""
         if command.intact or command.kept and LAST_PART.search(cut.group()):  # it may be there in other words
             return explains(place + 1, stack, gone)
-        if asked:
+        odd = False
+        goes_on = re.match(r" ([a-z][\w']*)", cut.string[cut.end():])  # "scratch that itch", "delete that row from the table"
+        if goes_on and not LAST_PART.search(cut.group()) and not named and "mind" not in cut.group().lower() and not (
+                cleanup_rules.opens_clause(goes_on.group(1)) and goes_on.group(1) not in ("and", "then", "so") or goes_on.group(1) in VALUES or goes_on.group(1) in ("please", "i")):
+            if not (re.match(r"(?i)(?:scratch|strike)", cut.group()) and stack and following):
+                return False
+            odd = True  # "Send it to Dana scratch that to Omar": only if it is the same sentence with other words
+        if NEVER_MIND_WHAT.match(cut.string, cut.start()):
             return False
+        if asked or place and isinstance(parts[place - 1], Unit) and not parts[place - 1].whole and REPORTS_IT.search(parts[place - 1].text):
+            return False
+        if re.match(r"(?i)(?:ignore|disregard) that", cut.group()) and not (stack and cleanup_rules.says_again(stack[-1].text, after)):
+            return False  # "You may get an email from billing. Ignore that."
         ways = []
         if named:
             thing = telling_words(named.group(1))
@@ -1197,31 +1658,94 @@ def can_be_the_answer(final, ruled):
                 joined = re.search(r"(?i),|\b(?:and|or|because|since|while|when|if|so)\b", about.text.strip(" .,!?…"))
                 rest = set(about.telling) - thing
                 own = thing & set(about.telling) - {word for unit in parts if isinstance(unit, Unit) and unit is not about for word in unit.telling}
-                then = parts[place + 1].text if place + 1 < len(parts) and isinstance(parts[place + 1], Unit) else ""
-                if re.match(r"(?i)[\s,]*(?:it|that|this|he|she|they)\b", then):  # "Never mind the hotfix, it is already merged."
+                if re.match(r"(?i)[\s,]*(?:it|that|this|he|she|they)\b", after):  # "Never mind the hotfix, it is already merged."
                     own = set()
                 if about.intact or own and own <= answer or (joined or about.kept) and len(rest - answer) > about.new:
                     return False
                 return explains(place + 1, [unit for unit in stack if unit is not about], gone)
             if not POINTS_BACK.search(named.group(1)):
-                return explains(place + 1, stack, gone)
-            ways = reached(stack, 1)
+                return False  # nothing was said about it: "Never mind the dog, he is friendly."
+            ways = reached(stack, 1, after)
         else:
             for count in how_many(cut.group()):
-                ways += reached(stack, count)
+                ways += reached(stack, count, after)
         if place and isinstance(parts[place - 1], tuple) and cut.re is ANY_CUT and not (
                 LAST_PART.search(cut.group()) and LAST_PART.search(parts[place - 1][0].group())):  # "Scratch that. Scratch that." can be one command
             ways.append([])
         words = re.search(r"(?i)\b(\w+) words?$", cut.group())
         if words:  # "remove the last two words": the rest of the sentence stays
-            few = 2 + SEVERAL.get(words.group(1).lower(), int(words.group(1)) if words.group(1).isdigit() else 1)
-            ways = [group for group in ways if all(unit.kept or len(unit.words) <= few for unit in group)]
+            number = SEVERAL.get(words.group(1).lower(), int(words.group(1)) if words.group(1).isdigit() else 1)
+            return bool(stack) and lost_the_last_words(stack[-1], number, answer) and explains(place + 1, stack[:-1], gone)
+        replaces = stack and following and not LAST_PART.search(cut.group())
+        if replaces and telling_words(cleanup_rules.said_before_it(stack[-1].text, following[-1].text)) - MAY_BE_DROPPED - answer - {
+                word for word in answer_parts(in_order)}:
+            return False  # "The rent is due Monday and the deposit is due Friday, scratch that, the deposit is due Thursday."
+        if replaces:
+            others = collections.Counter(word for unit in parts if isinstance(unit, Unit) and unit is not stack[-1] for word in unit.words)
+            taken_out = re.fullmatch(r"(?i)[\s,]*(?:and |but |just )?(?:not|no|without) (.+?)[\s.,!?…]*", following[-1].text)
+            taken_out = telling_words(taken_out.group(1)) & set(stack[-1].telling) if taken_out else set()
+            if taken_out:  # "We invited Anna and Ben. Scratch that, not Ben."
+                if any(in_order.count(word) >= others[word] for word in taken_out) and not following[-1].kept:
+                    return False
+                if not taken_out & answer and set(stack[-1].telling) - taken_out <= answer:
+                    following[-1].complete = following[-1].optional = True
+                    return explains(place + 1, stack[:-1], gone)
+            if replaced_too_early(stack[-1], following[-1], in_order, others):
+                return False
+            went = is_repaired(stack[-1], following[-1], in_order)
+            if went is not None and (not went or any(in_order.count(word) <= others[word] for word in went)):
+                following[-1].complete = True
+                if explains(place + 1, stack[:-1], gone):
+                    return True
+            if odd:
+                return False
+            # "It won't be fixed today, scratch that, tomorrow.": the new word may not go to another sentence.
+            behind = cut.string[cut.end():]
+            directly_after = behind.lstrip().startswith(",") and behind.strip(" ,").startswith(following[-1].text.strip(" ,"))
+            main = {word for word in stack[-1].telling[:-1] if not word[0].isdigit()} - set(following[-1].telling) - set(others) - MAY_BE_DROPPED
+            if (main and len(following) == 1 and not main & answer and directly_after and set(following[-1].telling) & answer
+                    and len(following[-1].words) < 4 and not following[-1].optional and not re.match(r"(?i)[\s,]*(?:it|he|she|they|we|i|you|that)\b", following[-1].text)
+                    and not set(following[-1].telling) & set(stack[-1].telling)
+                    and not re.search(r"(?i)\b(?:is|are|was|were|will|can)\b", following[-1].text)):
+                return False
+            # "The fridge is broken and the milk went bad, scratch that, the freezer.": when a part of the sentence stays,
+            # no more of it may be missing than the new words can stand for.
+            own = set(stack[-1].telling) - set(following[-1].telling) - set(others)
+            unsaid = {word for word in answer if weight(word) > 1 and word not in others and word not in stack[-1].words}
+            negated = sum(word in NEGATIONS for word in stack[-1].words)
+            if (own & answer and negated and not cleanup_rules.full_clause(following[-1].text)
+                    and sum(word in NEGATIONS for word in in_order) < negated + sum(others[word] for word in NEGATIONS)):
+                return False  # "I can't come on Friday, scratch that, Saturday."
+            missing = {word for word in own - answer if not any(word in other for other in unsaid)}  # "Docker file", "Dockerfile"
+            if (own & answer and not following[-1].whole and not following[-1].optional and not cleanup_rules.full_clause(following[-1].text)
+                    and len(missing) > max(1, len(set(following[-1].telling) - set(stack[-1].telling))) + len(unsaid)):
+                return False
+        if stack and following and not following[-1].whole and not LAST_PART.search(
+                cut.group()) and not cleanup_rules.full_clause(following[-1].text):
+            # "Forty of the white and twelve of the primer. Cut that, fourteen of the primer.": the white stays.
+            same = [n for n, word in enumerate(stack[-1].telling) if word in following[-1].telling]
+            says_it = re.match(r"(?i)[\s,]*(?:it|he|she|they|we|i|you) [a-z]", following[-1].text)  # "it fails locally too"
+            if same and same[0] > 1 and not says_it and not set(stack[-1].telling[:same[0]]) & answer:
+                return False
+        numbers = [word for word in stack[-1].words if word[0].isdigit()] if stack else []
+        changed = sum(word[0].isdigit() for word in compared_words(rest))
+        if (not LAST_PART.search(cut.group()) and len(numbers) > changed > 0
+                and (set(stack[-1].telling) - telling_words(rest)) & answer and not set(numbers[:-changed]) <= answer
+                and "".join(numbers[:-changed]) not in "".join(word for word in in_order if word[0].isdigit())):  # "one thirty over eighty"
+            return False  # "Five hundred to savings and two hundred to checking, scratch that, three hundred."
+        if re.search(r"(?i)\bitems?$", cut.group()) and stack:
+            fits = lost_the_last_items(stack[-1], how_many(cut.group())[0], answer)
+            if fits is not None:
+                return fits and explains(place + 1, stack[:-1], gone)
         if re.search(r"(?i)\b(?:item|thing|one|point|part|bit)s?$", cut.group()):
             # "We need milk, eggs and bread. Remove the last item.": what stands before the bread stays.
             ways = [group for group in ways if not any(
                 "," in unit.text and unit.kept and any(
                     a not in answer and b in answer for a, b in zip(unit.telling, unit.telling[1:])) for unit in group)]
         whole = bool(re.search(r"(?i)\b(?:sentence|line)s?$", cut.group()))  # nothing of it may stay
+        if not LAST_PART.search(cut.group()) and following and following[-1].whole and is_a_sentence(following[-1].text) and not (
+                stack and cleanup_rules.says_again(stack[-1].text, after)):
+            whole = "all"
         return any(explains(place + 1, stack[:len(stack) - len(group)], gone + tuple((unit, whole) for unit in group)) for group in ways)
 
     return explains(0, [])
@@ -1231,6 +1755,49 @@ LAST_PART = re.compile(rf"(?i)\b{cleanup_rules.LAST_PART}\b")
 MOST_COMPARED = 400000  # words of the dictation times words of the answer, about 0.1 s
 MOST_PARTS = 400
 MOST_TRIED = 5000
+
+
+def lost_something(final, ruled):
+    """Is something missing from the answer that nothing in the dictation takes back or says again?"""
+    units = [Unit(sentence) for sentence in sentences(ruled)]
+    if len(units) > MOST_PARTS or sum(len(unit.words) for unit in units) * len(final.split()) > MOST_COMPARED:
+        return False
+    final = as_said(final, ruled)
+    align(units, final)
+    in_order = compared_words(final)
+    answer, small = set(in_order), []
+    said = {word for unit in units for word in unit.words}
+    new = {word for word in answer - said if weight(word) > 1} - {stem(word) for word in ("morning", "afternoon", "evening", "night")}  # am, pm
+    for number, unit in enumerate(units):
+        if cleanup_rules.is_aside(unit.text) or cleanup_rules.may_be_aside(unit.text) and len(set(unit.telling) - ABOUT_WORDS) < 2:
+            continue
+        following = units[number + 1].text if number + 1 < len(units) else ""
+        if cleanup_rules.says_again(unit.text, following):
+            continue  # it may be replaced
+        if (CORRECTS.match(following.lstrip()) or MARKER.match(following)) and segments(following):  # "Give her three at night. Actually, make that two at night."
+            correction = segments(following)[-1]
+            if is_a_sentence(correction):
+                if len(telling_words(correction) - MAY_BE_DROPPED - answer) > len(new) or set(main_words(compared_words(correction))) & MUST_STAY - answer:
+                    return True
+                wrong, right = main_words(unit.words), main_words(compared_words(correction))
+                pair = [word for word in wrong if word not in right][-1:] + [word for word in right if word not in wrong][-1:]
+                if len(pair) == 2 and f" {' '.join(pair)} " in f" {' '.join(main_words(in_order))} ":
+                    return True  # "Send it to Marta. Actually, send it to Helen.": not to both
+            elif telling_words(correction) and not is_corrected(unit.text.rstrip(" .!?") + ", no wait, " + correction, in_order, len(new)):
+                return True
+            else:
+                small.append(unit.text)
+            continue
+        small.append(unit.text)
+        telling = set(unit.telling)
+        numbers = {word for word in telling if word[0].isdigit() and word != "1"}
+        if len(telling - numbers) > 1 and not unit.kept and len(telling & answer) * 2 < len(telling):
+            return True
+        if len(segments(unit.text)) > 1 and not is_corrected(unit.text, in_order, len(new)):
+            return True
+        if len(segments(unit.text)) < 2 and numbers - answer and not any(word[0].isdigit() for word in new):
+            return True
+    return lost_a_small_word(small, final)
 
 
 def check_answer(answer, text, ruled, flags):
@@ -1253,6 +1820,8 @@ def check_answer(answer, text, ruled, flags):
         words = len(ruled.split())
         if words >= 12 and len(final.split()) * 3 < words:
             raise ModelError("unusable", "most of the dictation is missing")
+        if lost_something(final, ruled):
+            raise ModelError("unusable", "something is missing that was not taken back")
     if ("ambiguous-cut" in flags or cleanup_rules.CUT_THE_LAST.search(ruled)) and not can_be_the_answer(final, ruled):
         raise ModelError("unusable", "the commands do not explain what is missing, or what they take back is still there")
     if not re.search("[‘’“”]", text):  # models like curly quotes, code and commands do not

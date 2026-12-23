@@ -16,7 +16,7 @@ Open Mic is an add-on for Hex. It is not made by or affiliated with Hex or its a
 | Can you send it by Friday question mark | Can you send it by Friday? |
 | Things to buy, one, milk, two, eggs, three, bread | Things to buy:<br>1. Milk<br>2. Eggs<br>3. Bread |
 
-You can say "cut that", "scratch that", "strike that" or "forget that" to delete the sentence before it. If that was all you said, nothing is pasted.
+You can say "cut that", "scratch that", "strike that" or "forget that" to delete the sentence before it. If that was all you said, nothing is pasted. What you say after it stays, so a reason you give there is pasted too.
 
 "Delete the last sentence" and "scratch the last line" work too, but a model has to decide whether you mean your own words, so they take about a second. If you mentioned a document, a message or some other text just before, Open Mic keeps the command and the sentence before it.
 
@@ -118,7 +118,7 @@ A word that is not in the word lists sends the dictation to Claude. To keep your
 - After three uncertain dictations in quick succession, the next one may wait for a new Claude or go to Codex.
 - The first dictation after a long sleep or right after login may get only the rules.
 - Doubled number words ("five five") are pasted as said.
-- When the rules can't tell what you meant and no model answers, commands such as "cut that" can stay in the text.
+- When the rules can't tell what you meant and no model gives an answer that passes the check, commands such as "cut that" stay in the text, together with the words they were meant to remove.
 
 ## If it doesn't work
 

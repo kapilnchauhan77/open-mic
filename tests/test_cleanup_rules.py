@@ -1422,6 +1422,29 @@ class Words(unittest.TestCase):
         self.assertEqual(reply["text"], "It’s the café.")
 
 
+class RealisticDictations(unittest.TestCase):
+    def test_spoken_bullet_points(self):
+        self.assertEqual(rules("Things to buy. Bullet point, milk. Bullet point, eggs. Bullet point, bread."),
+                         ("Things to buy:\n- Milk\n- Eggs\n- Bread", []))
+        self.assertIn("list", rules("Shopping. Bullet point, milk. Bullet point, eggs. Call me later.")[1])
+        for text in ("Add a bullet point, then a table.", "Bullet point one is wrong. Bullet point two is fine."):
+            self.assertEqual(rules(text)[0], text)
+        self.assertEqual(rules("We launch in March. Scratch that, we launch in May. Tell the team."), ("We launch in May. Tell the team.", []))
+
+    def test_a_filler_that_ended_the_sentence_too_early(self):
+        self.assertEqual(rules("Can you add a, um. A loading spinner to the page?")[0], "Can you add a loading spinner to the page?")
+        for text, kept in (("I told her, um. Her brother is coming on Sunday.", "I told her. Her brother is coming on Sunday."),
+                           ("That's the house we looked at, um. At noon we left for Berlin.", "That's the house we looked at. At noon we left for Berlin.")):
+            self.assertEqual(rules(text)[0], kept)
+
+    def test_a_remark_about_the_text_is_never_left_without_its_command(self):
+        for text in ("The meeting went well. The client was rude. Cut that, I don't want that in the notes.",
+                     "We should fire the agency. I don't want that in writing. Scratch that. We should talk to the agency.",
+                     "The rent is 900. The number is from last year. Scratch that. We pay 950 now.",
+                     "I can come on Friday. I have the dentist that morning. Scratch that. I can come on Monday."):
+            self.assertIn("ambiguous-cut", rules(text)[1], text)
+
+
 class Markers(unittest.TestCase):
     def test_private_markers_in_the_input_are_dropped(self):
         for code in range(0xE000, 0xE004):

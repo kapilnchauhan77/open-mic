@@ -1,0 +1,1653 @@
+[
+ [
+  "Can you pick up some milk on the way home? And, uh, bread. Scratch that, we've got bread. Just the milk.",
+  [
+   "Can you pick up some milk on the way home? We've got bread. Just the milk."
+  ],
+  [
+   "Can you pick up some milk on the way home? And bread."
+  ]
+ ],
+ [
+  "Add a retry to the upload function, three attempts with a one second delay. Um, scratch that, make it five attempts with exponential backoff, and log every failure.",
+  [
+   "Add a retry to the upload function, five attempts with exponential backoff, and log every failure.",
+   "Add a retry to the upload function. Make it five attempts with exponential backoff, and log every failure."
+  ],
+  [
+   "Add a retry to the upload function, three attempts with a one second delay, and log every failure."
+  ]
+ ],
+ [
+  "The meeting went well overall. I thought Pavel was a bit rude. Oh, cut that, I don't want that in the notes. We agreed on the budget and the start date is the ninth of March.",
+  [
+   "The meeting went well overall. We agreed on the budget and the start date is the ninth of March.",
+   "The meeting went well overall. We agreed on the budget and the start date is the 9th of March."
+  ],
+  [
+   "The meeting went well overall. I thought Pavel was a bit rude. We agreed on the budget and the start date is the ninth of March."
+  ]
+ ],
+ [
+  "I'll be there at six. Scratch that, six thirty.",
+  [
+   "I'll be there at six thirty.",
+   "I'll be there at 6:30."
+  ],
+  [
+   "I'll be there at six."
+  ]
+ ],
+ [
+  "Dear Mr. Holloway, I am writing to complain about. Scratch that, that sounds too harsh. Dear Mr. Holloway, I am writing about the noise from the building site on Fenner Street, which has started before seven every morning this week.",
+  [
+   "Dear Mr. Holloway, I am writing about the noise from the building site on Fenner Street, which has started before seven every morning this week."
+  ],
+  [
+   "Dear Mr. Holloway, I am writing to complain about the noise from the building site on Fenner Street, which has started before seven every morning this week."
+  ]
+ ],
+ [
+  "So the main risks are the supplier delay, the exchange rate and staffing. Delete that. The main risks are the supplier delay and the exchange rate. Staffing is fine now that Ines has started.",
+  [
+   "The main risks are the supplier delay and the exchange rate. Staffing is fine now that Ines has started."
+  ],
+  [
+   "So the main risks are the supplier delay, the exchange rate and staffing. Staffing is fine now that Ines has started."
+  ]
+ ],
+ [
+  "Hey, are you free on Saturday? I was thinking we could go to the lake. Scratch that, it's going to rain. We could go to the climbing hall instead and then get noodles after.",
+  [
+   "Hey, are you free on Saturday? It's going to rain. We could go to the climbing hall instead and then get noodles after."
+  ],
+  [
+   "Hey, are you free on Saturday? I was thinking we could go to the lake and then get noodles after."
+  ]
+ ],
+ [
+  "Please refund order four four one seven in full. Scratch that, sorry, refund only the shipping cost on order four four one seven, the customer is keeping the lamp.",
+  [
+   "Refund only the shipping cost on order four four one seven, the customer is keeping the lamp.",
+   "Please refund only the shipping cost on order 4417, the customer is keeping the lamp.",
+   "Refund only the shipping cost on order 4417, the customer is keeping the lamp."
+  ],
+  [
+   "Please refund order 4417 in full, the customer is keeping the lamp."
+  ]
+ ],
+ [
+  "Happy birthday, Lena. Hope you have a great day and, um, that you get lots of cake. Scratch that last bit. Hope you have a great day and see you on Friday.",
+  [
+   "Happy birthday, Lena. Hope you have a great day and see you on Friday."
+  ],
+  [
+   "Happy birthday, Lena. Hope you have a great day and that you get lots of cake."
+  ]
+ ],
+ [
+  "Run the migration on staging first and then on production. Scratch that. Run it on staging only. I want to check the row counts before we touch production.",
+  [
+   "Run the migration on staging only. I want to check the row counts before we touch production.",
+   "Run it on staging only. I want to check the row counts before we touch production."
+  ],
+  [
+   "Run the migration on staging first and then on production. I want to check the row counts before we touch production."
+  ]
+ ],
+ [
+  "We'll need, we'll need eight chairs for the workshop. Scratch that, ten chairs, and two of the long tables from the storage room.",
+  [
+   "We'll need ten chairs for the workshop, and two of the long tables from the storage room.",
+   "We'll need 10 chairs for the workshop, and two of the long tables from the storage room."
+  ],
+  [
+   "We'll need eight chairs for the workshop, and two of the long tables from the storage room."
+  ]
+ ],
+ [
+  "Hi team, quick update on the website. The new checkout is live and so far there are no errors. The old one will be switched off tonight. Delete that, I'm not sure about the date yet. I'll let you know when the old one gets switched off. If you see anything strange, please post it in the support channel.",
+  [
+   "Hi team, quick update on the website. The new checkout is live and so far there are no errors. I'm not sure about the date yet. I'll let you know when the old one gets switched off. If you see anything strange, please post it in the support channel."
+  ],
+  [
+   "Hi team, quick update on the website. The new checkout is live and so far there are no errors. The old one will be switched off tonight. If you see anything strange, please post it in the support channel."
+  ]
+ ],
+ [
+  "I really enjoyed the interview and I think the role would be a good fit. The salary is a bit low. Okay, scratch that, not in this email. I'm happy to answer any further questions, and I look forward to hearing from you.",
+  [
+   "I really enjoyed the interview and I think the role would be a good fit. I'm happy to answer any further questions, and I look forward to hearing from you."
+  ],
+  [
+   "I really enjoyed the interview and I think the role would be a good fit. The salary is a bit low. I'm happy to answer any further questions, and I look forward to hearing from you."
+  ]
+ ],
+ [
+  "Write a test for the date parser. It should cover leap years, uh, time zones, and empty strings. Scratch that, skip the time zones, we don't handle those yet. Just leap years and empty strings.",
+  [
+   "Write a test for the date parser. Skip the time zones, we don't handle those yet. Just leap years and empty strings."
+  ],
+  [
+   "Write a test for the date parser. It should cover leap years, time zones, and empty strings."
+  ]
+ ],
+ [
+  "The rent is due on the first. Scratch that, the third.",
+  [
+   "The rent is due on the third.",
+   "The rent is due on the 3rd."
+  ],
+  [
+   "The rent is due on the first."
+  ]
+ ],
+ [
+  "For the trip we should pack, um, rain jackets, a first aid kit, two torches. I'll bring the stove. No, cut that, Jonas is bringing the stove. I'll bring the water filter and the maps.",
+  [
+   "For the trip we should pack rain jackets, a first aid kit, two torches. Jonas is bringing the stove. I'll bring the water filter and the maps.",
+   "For the trip we should pack rain jackets, a first aid kit and two torches. Jonas is bringing the stove. I'll bring the water filter and the maps."
+  ],
+  [
+   "For the trip we should pack rain jackets, a first aid kit, two torches. I'll bring the stove, the water filter and the maps."
+  ]
+ ],
+ [
+  "Why don't we just use a cron job for this? Hmm. Scratch that, dumb question. Can you explain how the scheduler decides which job to run first when two are due at the same time?",
+  [
+   "Can you explain how the scheduler decides which job to run first when two are due at the same time?"
+  ],
+  [
+   "Why don't we just use a cron job for this? Dumb question. Can you explain how the scheduler decides which job to run first when two are due at the same time?"
+  ]
+ ],
+ [
+  "Patient reports mild pain in the left knee since Monday. Scratch that, right knee. No swelling. Pain gets worse going down stairs. Advised rest and ice, follow up in two weeks.",
+  [
+   "Patient reports mild pain in the right knee since Monday. No swelling. Pain gets worse going down stairs. Advised rest and ice, follow up in two weeks."
+  ],
+  [
+   "Patient reports mild pain in the left knee since Monday. No swelling. Pain gets worse going down stairs. Advised rest and ice, follow up in two weeks."
+  ]
+ ],
+ [
+  "Sounds good, see you at the station. Oh wait, scratch that. Can you come to mine first? I need help carrying the speaker.",
+  [
+   "Can you come to mine first? I need help carrying the speaker.",
+   "Sounds good. Can you come to mine first? I need help carrying the speaker."
+  ],
+  [
+   "Sounds good, see you at the station. I need help carrying the speaker."
+  ]
+ ],
+ [
+  "I can't make it tonight, I'm too tired. Delete that. I can't make it tonight, something came up. Can we do next week?",
+  [
+   "I can't make it tonight, something came up. Can we do next week?"
+  ],
+  [
+   "I can't make it tonight, I'm too tired. Can we do next week?"
+  ]
+ ],
+ [
+  "In the header component, change the background to dark blue. Scratch that, use the primary color variable instead of a fixed value. And, um, check that the contrast still works in dark mode.",
+  [
+   "In the header component, change the background to the primary color variable instead of a fixed value. And check that the contrast still works in dark mode.",
+   "In the header component, use the primary color variable for the background instead of a fixed value. And check that the contrast still works in dark mode.",
+   "In the header component, use the primary color variable instead of a fixed value. And check that the contrast still works in dark mode."
+  ],
+  [
+   "In the header component, change the background to dark blue. And check that the contrast still works in dark mode."
+  ]
+ ],
+ [
+  "I think we should cancel the contract. Scratch that, let me start over. I'd like to talk about the contract before it renews in May. There are a few terms I'd want to change, mainly the notice period and the price per seat.",
+  [
+   "I'd like to talk about the contract before it renews in May. There are a few terms I'd want to change, mainly the notice period and the price per seat."
+  ],
+  [
+   "I think we should cancel the contract. I'd like to talk about the contract before it renews in May. There are a few terms I'd want to change, mainly the notice period and the price per seat."
+  ]
+ ],
+ [
+  "Grandma's visiting from the twelfth to the fifteenth. Can you, can you get the spare room ready? And maybe wash the curtains. Eh, scratch that, the curtains are fine. But the bed needs clean sheets.",
+  [
+   "Grandma's visiting from the twelfth to the fifteenth. Can you get the spare room ready? The curtains are fine. But the bed needs clean sheets.",
+   "Grandma's visiting from the 12th to the 15th. Can you get the spare room ready? The curtains are fine, but the bed needs clean sheets."
+  ],
+  [
+   "Grandma's visiting from the twelfth to the fifteenth. Can you get the spare room ready? And maybe wash the curtains. But the bed needs clean sheets."
+  ]
+ ],
+ [
+  "Thanks for your patience while we looked into this. The problem was caused by a mistake on our side. Uh, cut that, let me reword it. The problem was caused by an expired certificate, which we renewed this morning. You should be able to log in again now. If it still fails, please clear your cache and try once more.",
+  [
+   "Thanks for your patience while we looked into this. The problem was caused by an expired certificate, which we renewed this morning. You should be able to log in again now. If it still fails, please clear your cache and try once more."
+  ],
+  [
+   "Thanks for your patience while we looked into this. The problem was caused by a mistake on our side. You should be able to log in again now. If it still fails, please clear your cache and try once more."
+  ]
+ ],
+ [
+  "Let's meet at the cafe on the corner. The food there is awful. Delete that. Let's say one o'clock.",
+  [
+   "Let's meet at the cafe on the corner. Let's say one o'clock."
+  ],
+  [
+   "Let's meet at the cafe on the corner. The food there is awful. Let's say one o'clock."
+  ]
+ ],
+ [
+  "Look at the login flow and find out why the token expires after ten minutes. Then fix it and push. Scratch that, don't push anything. Just tell me what you find and suggest a fix.",
+  [
+   "Look at the login flow and find out why the token expires after ten minutes. Don't push anything. Just tell me what you find and suggest a fix."
+  ],
+  [
+   "Look at the login flow and find out why the token expires after ten minutes. Then fix it and push. Just tell me what you find and suggest a fix."
+  ]
+ ],
+ [
+  "Hi Dana, the samples arrived yesterday and they look great. The blue one is slightly darker than in the catalogue. I would have expected better. Delete the last sentence. Could you tell me if the final batch will have the same shade?",
+  [
+   "Hi Dana, the samples arrived yesterday and they look great. The blue one is slightly darker than in the catalogue. Could you tell me if the final batch will have the same shade?"
+  ],
+  [
+   "Hi Dana, the samples arrived yesterday and they look great. The blue one is slightly darker than in the catalogue. I would have expected better. Could you tell me if the final batch will have the same shade?"
+  ]
+ ],
+ [
+  "Can you ask Ruben for the, um, the key to the basement? Never mind, I found it. Can you ask him when he's back from lunch, though?",
+  [
+   "I found it. Can you ask Ruben when he's back from lunch?",
+   "I found it. Can you ask Ruben when he's back from lunch, though?"
+  ],
+  [
+   "Can you ask Ruben for the key to the basement? Can you ask him when he's back from lunch, though?"
+  ]
+ ],
+ [
+  "Today I worked on the import screen and fixed two bugs in the filter. Tomorrow I'll start on the export. I might be late because of the dentist. Delete the last sentence, I'll message the team separately. No blockers.",
+  [
+   "Today I worked on the import screen and fixed two bugs in the filter. Tomorrow I'll start on the export. I'll message the team separately. No blockers."
+  ],
+  [
+   "Today I worked on the import screen and fixed two bugs in the filter. Tomorrow I'll start on the export. I might be late because of the dentist. No blockers."
+  ]
+ ],
+ [
+  "Remind me to call the bank about the. Never mind. Remind me to send the tax documents on Monday.",
+  [
+   "Remind me to send the tax documents on Monday."
+  ],
+  [
+   "Remind me to call the bank about the tax documents on Monday."
+  ]
+ ],
+ [
+  "I'm sorry to hear about your dog. He was such a sweet boy. If you want to talk or go for a walk, I'm around all weekend. You could always get another one. Oh no, delete the last sentence. Thinking of you.",
+  [
+   "I'm sorry to hear about your dog. He was such a sweet boy. If you want to talk or go for a walk, I'm around all weekend. Thinking of you."
+  ],
+  [
+   "I'm sorry to hear about your dog. He was such a sweet boy. If you want to talk or go for a walk, I'm around all weekend. You could always get another one. Thinking of you."
+  ]
+ ],
+ [
+  "Could you check whether the backup ran last night? Never mind, I can see it in the dashboard. It failed at two in the morning with a disk full error. Can you free up some space on the backup server and start it again?",
+  [
+   "I can see in the dashboard that last night's backup failed at two in the morning with a disk full error. Can you free up some space on the backup server and start it again?"
+  ],
+  [
+   "Could you check whether the backup ran last night? Can you free up some space on the backup server and start it again?"
+  ]
+ ],
+ [
+  "Can you review the billing PR before lunch? Scratch that, before standup tomorrow is fine.",
+  [
+   "Can you review the billing PR before standup tomorrow?",
+   "Can you review the billing PR? Before standup tomorrow is fine."
+  ],
+  [
+   "Can you review the billing PR before lunch? Before standup tomorrow is fine."
+  ]
+ ],
+ [
+  "Um, the deploy is blocked on the migration. I think Marek broke it. Scratch that. We're looking into it and I'll update the channel by three.",
+  [
+   "The deploy is blocked on the migration. We're looking into it and I'll update the channel by three."
+  ],
+  [
+   "The deploy is blocked on the migration. I think Marek broke it. We're looking into it and I'll update the channel by three."
+  ]
+ ],
+ [
+  "Add a retry to the webhook handler with a max of five attempts, scratch that, three attempts, and log every failure with the request ID.",
+  [
+   "Add a retry to the webhook handler with a max of three attempts, and log every failure with the request ID."
+  ],
+  [
+   "Add a retry to the webhook handler with a max of five attempts, and log every failure with the request ID."
+  ]
+ ],
+ [
+  "Refactor the notification service so it doesn't import from the user module directly. Also rename the whole folder to messaging. No, scratch that, leave the folder name alone. Run the unit tests when you're done.",
+  [
+   "Refactor the notification service so it doesn't import from the user module directly. Leave the folder name alone. Run the unit tests when you're done."
+  ],
+  [
+   "Refactor the notification service so it doesn't import from the user module directly. Also rename the whole folder to messaging. Run the unit tests when you're done."
+  ]
+ ],
+ [
+  "The customer said exports are timing out for anything over ten thousand rows. We should probably just raise the timeout to two minutes. Hmm, scratch that, that only hides the problem. We should move the export to a background job and email them a link when it's ready.",
+  [
+   "The customer said exports are timing out for anything over ten thousand rows. We should move the export to a background job and email them a link when it's ready."
+  ],
+  [
+   "The customer said exports are timing out for anything over ten thousand rows. We should probably just raise the timeout to two minutes. We should move the export to a background job and email them a link when it's ready."
+  ]
+ ],
+ [
+  "Please drop the old sessions table in staging and production, scratch that, just staging for now.",
+  [
+   "Please drop the old sessions table in staging for now.",
+   "Please drop the old sessions table in just staging for now.",
+   "Please drop the old sessions table, just staging for now."
+  ],
+  [
+   "Please drop the old sessions table in staging and production."
+  ]
+ ],
+ [
+  "Hi Elena, thanks for sending over the contract. I have two questions about the support hours. Do they cover weekends, and is there an extra charge for calls after six? Also I think the price is too high. Delete that. Happy to jump on a call if that's easier. Best, Tom.",
+  [
+   "Hi Elena, thanks for sending over the contract. I have two questions about the support hours. Do they cover weekends, and is there an extra charge for calls after six? Happy to jump on a call if that's easier. Best, Tom."
+  ],
+  [
+   "Hi Elena, thanks for sending over the contract. I have two questions about the support hours. Do they cover weekends, and is there an extra charge for calls after six? Also I think the price is too high. Happy to jump on a call if that's easier. Best, Tom."
+  ]
+ ],
+ [
+  "We need to scratch that itch around developer tooling this quarter, otherwise people will just keep building their own scripts.",
+  [
+   "We need to scratch that itch around developer tooling this quarter, otherwise people will just keep building their own scripts."
+  ],
+  [
+   "Itch around developer tooling this quarter, otherwise people will just keep building their own scripts."
+  ]
+ ],
+ [
+  "Assign this one to Priyanka. Actually scratch that, assign it to Joel, she's out next week.",
+  [
+   "Assign it to Joel, she's out next week."
+  ],
+  [
+   "Assign this one to Priyanka."
+  ]
+ ],
+ [
+  "Write a script that reads the CSV from the data folder and inserts the rows into Postgres. Use pandas. Cut that, use the built in CSV module, I don't want another dependency.",
+  [
+   "Write a script that reads the CSV from the data folder and inserts the rows into Postgres. Use the built in CSV module, I don't want another dependency."
+  ],
+  [
+   "Write a script that reads the CSV from the data folder and inserts the rows into Postgres. Use pandas. Use the built in CSV module, I don't want another dependency."
+  ]
+ ],
+ [
+  "Steps to reproduce. Open the settings page, change the time zone and hit save. The toast says saved but after a refresh the old value is back. This happens in Chrome and Firefox. Strike that, I only checked Chrome. Severity is medium.",
+  [
+   "Steps to reproduce. Open the settings page, change the time zone and hit save. The toast says saved but after a refresh the old value is back. I only checked Chrome. Severity is medium."
+  ],
+  [
+   "Steps to reproduce. Open the settings page, change the time zone and hit save. The toast says saved but after a refresh the old value is back. This happens in Chrome and Firefox. Severity is medium."
+  ]
+ ],
+ [
+  "Can somebody restart the build agent? Never mind, it's back.",
+  [
+   "It's back."
+  ],
+  [
+   "Can somebody restart the build agent?"
+  ]
+ ],
+ [
+  "The budget for the new laptops is twelve thousand, no scratch that, fourteen thousand, including docks and monitors.",
+  [
+   "The budget for the new laptops is fourteen thousand, including docks and monitors."
+  ],
+  [
+   "The budget for the new laptops is twelve thousand, including docks and monitors."
+  ]
+ ],
+ [
+  "I looked at the traces from last night. The slow part is the permissions check, it runs once per row. I'd say we cache it. Scratch that. I'd say we load all the permissions up front in one query and pass them down. That should get us under two hundred milliseconds. Can you have a go at it today and, uh, ping me when there's a draft PR?",
+  [
+   "I looked at the traces from last night. The slow part is the permissions check, it runs once per row. I'd say we load all the permissions up front in one query and pass them down. That should get us under two hundred milliseconds. Can you have a go at it today and ping me when there's a draft PR?"
+  ],
+  [
+   "I looked at the traces from last night. I'd say we load all the permissions up front in one query and pass them down. That should get us under two hundred milliseconds. Can you have a go at it today and ping me when there's a draft PR?"
+  ]
+ ],
+ [
+  "Yeah the modal feels cramped on mobile. Can we add some padding and make the button full width? Maybe also change the colour to green. Scratch that last bit. Just the padding and the button.",
+  [
+   "Yeah the modal feels cramped on mobile. Can we add some padding and make the button full width? Just the padding and the button."
+  ],
+  [
+   "Yeah the modal feels cramped on mobile. Can we add some padding and make the button full width? Maybe also change the colour to green. Just the padding and the button."
+  ]
+ ],
+ [
+  "Is the delete that runs at midnight still removing archived projects, or did we turn it off?",
+  [
+   "Is the delete that runs at midnight still removing archived projects, or did we turn it off?"
+  ],
+  [
+   "Runs at midnight still removing archived projects, or did we turn it off?"
+  ]
+ ],
+ [
+  "Notes from the one on one. Sofia wants to do more backend work. She's a bit frustrated with the on call rota. She might be looking around. Delete the last sentence. Follow up in two weeks.",
+  [
+   "Notes from the one on one. Sofia wants to do more backend work. She's a bit frustrated with the on call rota. Follow up in two weeks."
+  ],
+  [
+   "Notes from the one on one. Sofia wants to do more backend work. She's a bit frustrated with the on call rota. She might be looking around. Follow up in two weeks."
+  ]
+ ],
+ [
+  "Fix the type errors in the checkout package. You can use any where it's, scratch that, don't use any. If a type is missing, define it in the shared types file.",
+  [
+   "Fix the type errors in the checkout package. Don't use any. If a type is missing, define it in the shared types file."
+  ],
+  [
+   "Fix the type errors in the checkout package. You can use any. If a type is missing, define it in the shared types file."
+  ]
+ ],
+ [
+  "I'll be in the office Monday and Tuesday. Scratch that, Monday and Wednesday.",
+  [
+   "I'll be in the office Monday and Wednesday."
+  ],
+  [
+   "I'll be in the office Monday and Tuesday."
+  ]
+ ],
+ [
+  "The incident started at nine forty and lasted, um, twenty five minutes. About three hundred users saw errors on login. Root cause was an expired certificate on the auth proxy. Someone forgot to renew it. Cut that, that sounds like blame. The renewal reminder went to a mailbox nobody reads anymore. Action item is to move all certificates to automatic renewal by the end of the month.",
+  [
+   "The incident started at nine forty and lasted twenty five minutes. About three hundred users saw errors on login. Root cause was an expired certificate on the auth proxy. The renewal reminder went to a mailbox nobody reads anymore. Action item is to move all certificates to automatic renewal by the end of the month."
+  ],
+  [
+   "The incident started at nine forty and lasted twenty five minutes. About three hundred users saw errors on login. Root cause was an expired certificate on the auth proxy. Someone forgot to renew it. The renewal reminder went to a mailbox nobody reads anymore. Action item is to move all certificates to automatic renewal by the end of the month."
+  ]
+ ],
+ [
+  "Ship it. Scratch that, wait for the green build first.",
+  [
+   "Wait for the green build first."
+  ],
+  [
+   "Ship it."
+  ]
+ ],
+ [
+  "Hi all, the all hands is moved to the big room on the second floor, scratch that, third floor. Same time, four o'clock. Please bring questions.",
+  [
+   "Hi all, the all hands is moved to the big room on the third floor. Same time, four o'clock. Please bring questions."
+  ],
+  [
+   "Hi all, the all hands is moved to the big room on the second floor. Same time, four o'clock. Please bring questions."
+  ]
+ ],
+ [
+  "Add an index on customer ID and created at. Also add one on status. Never mind the status one, it's barely selective. Put it all in a single migration.",
+  [
+   "Add an index on customer ID and created at. It's barely selective. Put it all in a single migration."
+  ],
+  [
+   "Add an index on customer ID and created at. Also add one on status. Put it all in a single migration."
+  ]
+ ],
+ [
+  "Never mind the typos in the draft, I just need feedback on the structure and whether the timeline is realistic.",
+  [
+   "Never mind the typos in the draft, I just need feedback on the structure and whether the timeline is realistic."
+  ],
+  [
+   "I just need feedback on the structure and whether the timeline is realistic."
+  ]
+ ],
+ [
+  "Good morning. Sorry for the late reply, it was a crazy week. Scratch that. Good morning, thanks for your patience. The API keys for your test account are ready and you can find them in the dashboard under settings.",
+  [
+   "Good morning, thanks for your patience. The API keys for your test account are ready and you can find them in the dashboard under settings."
+  ],
+  [
+   "Good morning. Sorry for the late reply, it was a crazy week. Good morning, thanks for your patience. The API keys for your test account are ready and you can find them in the dashboard under settings."
+  ]
+ ],
+ [
+  "Okay so in the search endpoint, return at most fifty results per page and default to twenty. Cut that, default to twenty five so it matches the table on the front end. And and return the total count in the response as well.",
+  [
+   "In the search endpoint, return at most fifty results per page and default to twenty five so it matches the table on the front end. And return the total count in the response as well.",
+   "Okay so in the search endpoint, return at most fifty results per page and default to twenty five so it matches the table on the front end. And return the total count in the response as well."
+  ],
+  [
+   "In the search endpoint, default to twenty five so it matches the table on the front end. And return the total count in the response as well."
+  ]
+ ],
+ [
+  "The estimate for the mobile work is three weeks. That includes testing. No scratch that, it doesn't include testing. I'd add another week to be safe.",
+  [
+   "The estimate for the mobile work is three weeks. It doesn't include testing. I'd add another week to be safe.",
+   "The estimate for the mobile work is three weeks. That doesn't include testing. I'd add another week to be safe."
+  ],
+  [
+   "The estimate for the mobile work is three weeks. That includes testing. I'd add another week to be safe."
+  ]
+ ],
+ [
+  "Look at the failing test in the invoice module and tell me why it fails. Then fix it. Scratch that, don't fix it yet, just explain the cause and wait for me.",
+  [
+   "Look at the failing test in the invoice module and tell me why it fails. Don't fix it yet, just explain the cause and wait for me."
+  ],
+  [
+   "Look at the failing test in the invoice module and tell me why it fails. Then fix it."
+  ]
+ ],
+ [
+  "Dinner with the team is at seven at the Italian place. Cut that, seven thirty, they couldn't fit us in earlier.",
+  [
+   "Dinner with the team is at seven thirty at the Italian place, they couldn't fit us in earlier.",
+   "Dinner with the team is at the Italian place at seven thirty, they couldn't fit us in earlier."
+  ],
+  [
+   "Dinner with the team is at seven at the Italian place, they couldn't fit us in earlier."
+  ]
+ ],
+ [
+  "We're going with Redis for the queue, scratch that, Rabbit MQ. The ops team already runs it.",
+  [
+   "We're going with Rabbit MQ for the queue. The ops team already runs it."
+  ],
+  [
+   "We're going with Redis for the queue. The ops team already runs it."
+  ]
+ ],
+ [
+  "Create a new component for the date picker. It should accept a min date, a max date and a disabled flag. Put it in the shared folder. Cut that. Put it in the booking folder, nobody else needs it. Match the style of the existing dropdown and, um, don't pull in a date library.",
+  [
+   "Create a new component for the date picker. It should accept a min date, a max date and a disabled flag. Put it in the booking folder, nobody else needs it. Match the style of the existing dropdown and don't pull in a date library."
+  ],
+  [
+   "Create a new component for the date picker. Put it in the booking folder, nobody else needs it. Match the style of the existing dropdown and don't pull in a date library."
+  ]
+ ],
+ [
+  "Can you send me the numbers for Q two? Sorry, scratch that, Q three.",
+  [
+   "Can you send me the numbers for Q three?",
+   "Can you send me the numbers for Q3?"
+  ],
+  [
+   "Can you send me the numbers for Q two?"
+  ]
+ ],
+ [
+  "I was going to say we should postpone but, never mind, let's go ahead with the launch as planned.",
+  [
+   "Let's go ahead with the launch as planned."
+  ],
+  [
+   "I was going to say we should postpone."
+  ]
+ ],
+ [
+  "When you say scratch that, the dictation app should remove the previous sentence, but right now it types the words out. Can you open a bug for it?",
+  [
+   "When you say scratch that, the dictation app should remove the previous sentence, but right now it types the words out. Can you open a bug for it?",
+   "When you say \"scratch that\", the dictation app should remove the previous sentence, but right now it types the words out. Can you open a bug for it?"
+  ],
+  [
+   "The dictation app should remove the previous sentence, but right now it types the words out. Can you open a bug for it?"
+  ]
+ ],
+ [
+  "Bump the Node version to twenty in the Docker file and in CI. Scratch that, twenty two. And check that the native modules still build.",
+  [
+   "Bump the Node version to twenty two in the Docker file and in CI. And check that the native modules still build."
+  ],
+  [
+   "Bump the Node version to twenty in the Docker file and in CI. And check that the native modules still build."
+  ]
+ ],
+ [
+  "Close the ticket as won't fix. Cut that. Move it to the backlog and add a note that we'll look again after the redesign.",
+  [
+   "Move it to the backlog and add a note that we'll look again after the redesign."
+  ],
+  [
+   "Close the ticket as won't fix. Move it to the backlog and add a note that we'll look again after the redesign."
+  ]
+ ],
+ [
+  "The standup bot posts at nine and nobody reads it. I want to turn it off. Strike that, I want to try a shorter version for two weeks first. Just blockers, no status. Does anybody object?",
+  [
+   "The standup bot posts at nine and nobody reads it. I want to try a shorter version for two weeks first. Just blockers, no status. Does anybody object?"
+  ],
+  [
+   "The standup bot posts at nine and nobody reads it. I want to turn it off. Just blockers, no status. Does anybody object?"
+  ]
+ ],
+ [
+  "Hi, just to let you know the plumber is coming on Tuesday, scratch that, Wednesday between nine and twelve. Someone will need to let him in.",
+  [
+   "Hi, just to let you know the plumber is coming on Wednesday between nine and twelve. Someone will need to let him in."
+  ],
+  [
+   "Hi, just to let you know the plumber is coming on Tuesday between nine and twelve. Someone will need to let him in."
+  ]
+ ],
+ [
+  "We need forty tins of the white emulsion and twelve of the primer. Uh, cut that, fourteen of the primer. Same delivery address as last time.",
+  [
+   "We need forty tins of the white emulsion and fourteen of the primer. Same delivery address as last time."
+  ],
+  [
+   "Fourteen of the primer. Same delivery address as last time."
+  ]
+ ],
+ [
+  "I write further to your letter of the ninth of June. My client denies liability in full. My client is, however, willing to consider a modest payment. Strike that, I don't have instructions on that yet. Please let us have your client's schedule of loss within fourteen days.",
+  [
+   "I write further to your letter of the ninth of June. My client denies liability in full. I don't have instructions on that yet. Please let us have your client's schedule of loss within fourteen days."
+  ],
+  [
+   "I write further to your letter of the ninth of June. My client denies liability in full. My client is, however, willing to consider a modest payment. Please let us have your client's schedule of loss within fourteen days."
+  ]
+ ],
+ [
+  "Add a retry to the upload function with, um, three attempts. No, scratch that, five attempts, and wait two seconds between each one.",
+  [
+   "Add a retry to the upload function with five attempts, and wait two seconds between each one.",
+   "Add a retry to the upload function with five attempts and wait two seconds between each one."
+  ],
+  [
+   "Add a retry to the upload function with three attempts, and wait two seconds between each one."
+  ]
+ ],
+ [
+  "Please scratch that off the list, we already bought the paint on Saturday.",
+  [
+   "Please scratch that off the list, we already bought the paint on Saturday."
+  ],
+  [
+   "Off the list, we already bought the paint on Saturday."
+  ]
+ ],
+ [
+  "Thanks for coming in today. It was lovely to meet you and hear about your plans for the garden. We could start on the patio in the second week of May. I can also do you a discount if you pay cash. Delete that. I'll send a written quote by Friday.",
+  [
+   "Thanks for coming in today. It was lovely to meet you and hear about your plans for the garden. We could start on the patio in the second week of May. I'll send a written quote by Friday."
+  ],
+  [
+   "Thanks for coming in today. It was lovely to meet you and hear about your plans for the garden. We could start on the patio in the second week of May. I can also do you a discount if you pay cash. I'll send a written quote by Friday."
+  ]
+ ],
+ [
+  "Happy birthday! I hope you're having a, scratch that, hope you have a brilliant day and get thoroughly spoiled.",
+  [
+   "Happy birthday! Hope you have a brilliant day and get thoroughly spoiled.",
+   "Happy birthday! I hope you have a brilliant day and get thoroughly spoiled."
+  ],
+  [
+   "Hope you have a brilliant day and get thoroughly spoiled."
+  ]
+ ],
+ [
+  "Obs at fourteen hundred. Blood pressure one thirty over eighty, pulse seventy two, temperature thirty seven point one. Scratch that, temperature thirty eight point one. Doctor informed and paracetamol given.",
+  [
+   "Obs at fourteen hundred. Blood pressure one thirty over eighty, pulse seventy two, temperature thirty eight point one. Doctor informed and paracetamol given."
+  ],
+  [
+   "Obs at fourteen hundred. Blood pressure one thirty over eighty, pulse seventy two, temperature thirty seven point one. Doctor informed and paracetamol given."
+  ]
+ ],
+ [
+  "I'd like to request an extension on the history essay. I've been ill since Thursday and I have a doctor's note. Also my laptop broke. Cut that, it sounds like I'm making excuses. Would the twenty second be possible?",
+  [
+   "I'd like to request an extension on the history essay. I've been ill since Thursday and I have a doctor's note. Would the twenty second be possible?"
+  ],
+  [
+   "I'd like to request an extension on the history essay. I've been ill since Thursday and I have a doctor's note. Also my laptop broke. Would the twenty second be possible?"
+  ]
+ ],
+ [
+  "The rent goes up to nine hundred, scratch that, nine hundred and fifty from the first of April.",
+  [
+   "The rent goes up to nine hundred and fifty from the first of April."
+  ],
+  [
+   "The rent goes up to nine hundred from the first of April."
+  ]
+ ],
+ [
+  "Okay so for the party we've got, um, balloons, the cake, paper plates. Do we need a bouncy castle? Never mind, the garden's too small. Can you bring the big speaker?",
+  [
+   "Okay so for the party we've got balloons, the cake, paper plates. The garden's too small. Can you bring the big speaker?",
+   "So for the party we've got balloons, the cake, paper plates. The garden's too small. Can you bring the big speaker?"
+  ],
+  [
+   "Can you bring the big speaker?"
+  ]
+ ],
+ [
+  "Your daughter has made real progress in maths this term. She is confident with fractions and is starting to help others on her table. Her spelling is poor. Scratch that, that's a bit harsh. Her spelling needs some practice at home, and ten minutes a night would make a big difference.",
+  [
+   "Your daughter has made real progress in maths this term. She is confident with fractions and is starting to help others on her table. Her spelling needs some practice at home, and ten minutes a night would make a big difference."
+  ],
+  [
+   "Your daughter has made real progress in maths this term. She is confident with fractions and is starting to help others on her table. Her spelling is poor. Her spelling needs some practice at home, and ten minutes a night would make a big difference."
+  ]
+ ],
+ [
+  "Never mind about the milk, I picked some up on the way home.",
+  [
+   "Never mind about the milk, I picked some up on the way home."
+  ],
+  [
+   "I picked some up on the way home."
+  ]
+ ],
+ [
+  "Running about ten minutes late, scratch that, twenty minutes late. Sorry!",
+  [
+   "Running about twenty minutes late. Sorry!"
+  ],
+  [
+   "Running about ten minutes late. Sorry!"
+  ]
+ ],
+ [
+  "When the user clicks the bin icon, delete that row from the table and show an undo message for five seconds.",
+  [
+   "When the user clicks the bin icon, delete that row from the table and show an undo message for five seconds."
+  ],
+  [
+   "Row from the table and show an undo message for five seconds."
+  ]
+ ],
+ [
+  "I'm sorry your parcel arrived damaged. We'll send a replacement today, and you can keep the, um, the broken one. Scratch that. We'll send a replacement today, and a courier will collect the broken one on Monday.",
+  [
+   "I'm sorry your parcel arrived damaged. We'll send a replacement today, and a courier will collect the broken one on Monday."
+  ],
+  [
+   "I'm sorry your parcel arrived damaged. We'll send a replacement today, and you can keep the broken one."
+  ]
+ ],
+ [
+  "Write a script that renames all the photos in the folder by date taken. If two have the same date, add a number at the end. Skip anything that isn't a JPEG. Scratch that, include HEIC files too. Print a list of the changes before doing anything.",
+  [
+   "Write a script that renames all the photos in the folder by date taken. If two have the same date, add a number at the end. Include HEIC files too. Print a list of the changes before doing anything."
+  ],
+  [
+   "Write a script that renames all the photos in the folder by date taken. If two have the same date, add a number at the end. Skip anything that isn't a JPEG. Print a list of the changes before doing anything."
+  ]
+ ],
+ [
+  "The hearing has been listed for the third of November at ten a.m. in court two. Strike that, court five. Please arrive by nine thirty so we can go through the bundle together.",
+  [
+   "The hearing has been listed for the third of November at ten a.m. in court five. Please arrive by nine thirty so we can go through the bundle together."
+  ],
+  [
+   "The hearing has been listed for the third of November at ten a.m. in court two. Please arrive by nine thirty so we can go through the bundle together."
+  ]
+ ],
+ [
+  "I really enjoyed the, uh, the lecture on coastal erosion. Could you share the slides? I missed the first half. Cut that.",
+  [
+   "I really enjoyed the lecture on coastal erosion. Could you share the slides?"
+  ],
+  [
+   "I really enjoyed the lecture on coastal erosion. Could you share the slides? I missed the first half."
+  ]
+ ],
+ [
+  "Send the invoice to the accounts department, cut that, to me directly, and I'll pass it on.",
+  [
+   "Send the invoice to me directly, and I'll pass it on."
+  ],
+  [
+   "Send the invoice to the accounts department, and I'll pass it on."
+  ]
+ ],
+ [
+  "In the readme, delete the last sentence of the install section. It still mentions the old version.",
+  [
+   "In the readme, delete the last sentence of the install section. It still mentions the old version."
+  ],
+  [
+   "It still mentions the old version."
+  ]
+ ],
+ [
+  "Hi, my son won't be in school today. He's been sick twice in the night and he's got a temperature. I think it was the chicken from the canteen. Delete that. I'll keep him off tomorrow as well to be safe. Could his teacher email any work he's missing?",
+  [
+   "Hi, my son won't be in school today. He's been sick twice in the night and he's got a temperature. I'll keep him off tomorrow as well to be safe. Could his teacher email any work he's missing?"
+  ],
+  [
+   "Hi, my son won't be in school today. He's been sick twice in the night and he's got a temperature. I think it was the chicken from the canteen. I'll keep him off tomorrow as well to be safe. Could his teacher email any work he's missing?"
+  ]
+ ],
+ [
+  "New opening hours from next week. Monday to Friday nine till six, Saturday ten till four. Scratch that, Saturday ten till five. Closed on Sundays.",
+  [
+   "New opening hours from next week. Monday to Friday nine till six, Saturday ten till five. Closed on Sundays."
+  ],
+  [
+   "New opening hours from next week. Saturday ten till five. Closed on Sundays."
+  ]
+ ],
+ [
+  "The family asked about visiting times and I explained they can come from two until eight. They were quite rude about the parking. Um, scratch that, not relevant. They'd like to speak to the consultant tomorrow morning if possible.",
+  [
+   "The family asked about visiting times and I explained they can come from two until eight. They'd like to speak to the consultant tomorrow morning if possible."
+  ],
+  [
+   "The family asked about visiting times and I explained they can come from two until eight. They were quite rude about the parking. They'd like to speak to the consultant tomorrow morning if possible."
+  ]
+ ],
+ [
+  "The tests are failing on the date parser. I think it's a time zone problem. Never mind, that's not it, the fixture is out of date. Update the fixture and run the tests again.",
+  [
+   "The tests are failing on the date parser. The fixture is out of date. Update the fixture and run the tests again."
+  ],
+  [
+   "The tests are failing on the date parser. I think it's a time zone problem. Update the fixture and run the tests again."
+  ]
+ ],
+ [
+  "I'm writing to give notice on the flat. My last day will be the thirty first of August. Scratch that, the thirtieth of September. I'd like to arrange a time for the final inspection, and I'll leave both sets of keys with the neighbour downstairs.",
+  [
+   "I'm writing to give notice on the flat. My last day will be the thirtieth of September. I'd like to arrange a time for the final inspection, and I'll leave both sets of keys with the neighbour downstairs."
+  ],
+  [
+   "I'm writing to give notice on the flat. My last day will be the thirty first of August. I'd like to arrange a time for the final inspection, and I'll leave both sets of keys with the neighbour downstairs."
+  ]
+ ],
+ [
+  "Homework for Monday is pages twelve to fifteen. Scratch that. Homework for Monday is pages twelve to fourteen, and please show your working.",
+  [
+   "Homework for Monday is pages twelve to fourteen, and please show your working."
+  ],
+  [
+   "Homework for Monday is pages twelve to fifteen, and please show your working."
+  ]
+ ],
+ [
+  "Please find attached the witness statement for your approval. Check the dates in paragraph six carefully. If you're happy with it, sign and date the last page and return it by post, scratch that, by email. We need it by noon on Thursday.",
+  [
+   "Please find attached the witness statement for your approval. Check the dates in paragraph six carefully. If you're happy with it, sign and date the last page and return it by email. We need it by noon on Thursday."
+  ],
+  [
+   "Please find attached the witness statement for your approval. Check the dates in paragraph six carefully. If you're happy with it, sign and date the last page and return it by post. We need it by noon on Thursday."
+  ]
+ ],
+ [
+  "I can offer you the Saturday job at eleven pounds an hour. Delete that, I need to check the rate first. I can offer you the Saturday job, starting on the eighth. Let me know if you'd like it.",
+  [
+   "I need to check the rate first. I can offer you the Saturday job, starting on the eighth. Let me know if you'd like it."
+  ],
+  [
+   "I can offer you the Saturday job at eleven pounds an hour, starting on the eighth. Let me know if you'd like it."
+  ]
+ ],
+ [
+  "Make the header blue, no scratch that, dark green, and keep the logo on the left.",
+  [
+   "Make the header dark green, and keep the logo on the left.",
+   "Make the header dark green and keep the logo on the left."
+  ],
+  [
+   "Make the header blue, and keep the logo on the left."
+  ]
+ ],
+ [
+  "Handover for the late shift. Bed two is waiting for a scan and should be nil by mouth. Bed five can go home once the pharmacy sends her tablets. Bed seven had a fall this morning. Strike that, it was bed eight. Bed eight had a fall this morning, no injuries, and the form is filled in. The spare drip stand is in the store cupboard.",
+  [
+   "Handover for the late shift. Bed two is waiting for a scan and should be nil by mouth. Bed five can go home once the pharmacy sends her tablets. Bed eight had a fall this morning, no injuries, and the form is filled in. The spare drip stand is in the store cupboard."
+  ],
+  [
+   "Handover for the late shift. Bed two is waiting for a scan and should be nil by mouth. Bed five can go home once the pharmacy sends her tablets. Bed seven had a fall this morning, no injuries, and the form is filled in. The spare drip stand is in the store cupboard."
+  ]
+ ],
+ [
+  "Thanks for your order. The oak shelf is in stock but the brackets are on back order until the tenth. Do you want us to send the shelf now or wait and send everything together? Postage is free either way. Delete the last sentence, I'm not sure about that. Just reply to this email and we'll sort it.",
+  [
+   "Thanks for your order. The oak shelf is in stock but the brackets are on back order until the tenth. Do you want us to send the shelf now or wait and send everything together? Just reply to this email and we'll sort it."
+  ],
+  [
+   "Thanks for your order. The oak shelf is in stock but the brackets are on back order until the tenth. Do you want us to send the shelf now or wait and send everything together? Postage is free either way. Just reply to this email and we'll sort it."
+  ]
+ ],
+ [
+  "Can you book the dentist for both kids? Any day after school. Not Thursday though, that's swimming. Scratch that, swimming's finished for the term, so Thursday's fine too.",
+  [
+   "Can you book the dentist for both kids? Any day after school. Swimming's finished for the term, so Thursday's fine too."
+  ],
+  [
+   "Can you book the dentist for both kids? Any day after school. Not Thursday though, that's swimming."
+  ]
+ ],
+ [
+  "Let's meet Tuesday, scratch that, Wednesday at ten.",
+  [
+   "Let's meet Wednesday at ten."
+  ],
+  [
+   "Let's meet Tuesday, Wednesday at ten."
+  ]
+ ],
+ [
+  "Um, can you add a loading state to the checkout button and also disable it while the request is running? And make it green. Cut that, leave the colour alone.",
+  [
+   "Can you add a loading state to the checkout button and also disable it while the request is running? Leave the colour alone."
+  ],
+  [
+   "Can you add a loading state to the checkout button and also disable it while the request is running? And make it green."
+  ]
+ ],
+ [
+  "The logo needs to work at small sizes, so I'd drop the tagline. Cut that. The logo needs to work at small sizes, so I've made a version without the tagline for you to compare.",
+  [
+   "The logo needs to work at small sizes, so I've made a version without the tagline for you to compare."
+  ],
+  [
+   "The logo needs to work at small sizes, so I'd drop the tagline. The logo needs to work at small sizes, so I've made a version without the tagline for you to compare."
+  ]
+ ],
+ [
+  "Are you around for dinner on Saturday? I can book that Korean place. Never mind, it's closed on Saturdays. Shall we just do pizza at mine?",
+  [
+   "Are you around for dinner on Saturday? It's closed on Saturdays. Shall we just do pizza at mine?"
+  ],
+  [
+   "Are you around for dinner on Saturday? I can book that Korean place. Shall we just do pizza at mine?"
+  ]
+ ],
+ [
+  "My day rate is four hundred, scratch that, four hundred and fifty pounds, and I'd estimate six days for the full brand guide.",
+  [
+   "My day rate is four hundred and fifty pounds, and I'd estimate six days for the full brand guide."
+  ],
+  [
+   "My day rate is four hundred pounds, and I'd estimate six days for the full brand guide."
+  ]
+ ],
+ [
+  "Write a migration that adds a nullable archived at column to projects. Then backfill it with the updated at value. Delete that last sentence. Don't backfill anything for now.",
+  [
+   "Write a migration that adds a nullable archived at column to projects. Don't backfill anything for now."
+  ],
+  [
+   "Write a migration that adds a nullable archived at column to projects. Then backfill it with the updated at value. Don't backfill anything for now."
+  ]
+ ],
+ [
+  "Hi Marcus, just following up on the second invoice, which is now three weeks late. Honestly this is getting ridiculous. Scratch that. Could you let me know when I can expect the payment?",
+  [
+   "Hi Marcus, just following up on the second invoice, which is now three weeks late. Could you let me know when I can expect the payment?"
+  ],
+  [
+   "Hi Marcus, just following up on the second invoice, which is now three weeks late. Honestly this is getting ridiculous. Could you let me know when I can expect the payment?"
+  ]
+ ],
+ [
+  "I think we should raise now while the numbers look good. Uh, cut that, I sound desperate. We're planning to open the round in April and wanted you to hear about it first.",
+  [
+   "We're planning to open the round in April and wanted you to hear about it first."
+  ],
+  [
+   "I think we should raise now while the numbers look good. We're planning to open the round in April and wanted you to hear about it first."
+  ]
+ ],
+ [
+  "The hero image should be full width on mobile. On desktop it should sit on the right. Scratch that, on the left. And the headline needs to be one line, not two.",
+  [
+   "The hero image should be full width on mobile. On desktop it should sit on the left. And the headline needs to be one line, not two."
+  ],
+  [
+   "The hero image should be full width on mobile. On desktop it should sit on the right. And the headline needs to be one line, not two."
+  ]
+ ],
+ [
+  "Happy to do another round of revisions at no extra cost. Cut that. Happy to do another round of revisions, which would be billed at my hourly rate.",
+  [
+   "Happy to do another round of revisions, which would be billed at my hourly rate."
+  ],
+  [
+   "Happy to do another round of revisions at no extra cost. Happy to do another round of revisions, which would be billed at my hourly rate."
+  ]
+ ],
+ [
+  "Okay, so notes from the client call. They want the booking page live before the summer season. The budget is around eight thousand. They hated the second concept. Delete that. They preferred the first concept. Photography is coming from their side, and the owner wants to approve all the copy herself before anything goes live.",
+  [
+   "Notes from the client call. They want the booking page live before the summer season. The budget is around eight thousand. They preferred the first concept. Photography is coming from their side, and the owner wants to approve all the copy herself before anything goes live.",
+   "Okay, so notes from the client call. They want the booking page live before the summer season. The budget is around eight thousand. They preferred the first concept. Photography is coming from their side, and the owner wants to approve all the copy herself before anything goes live."
+  ],
+  [
+   "Notes from the client call. They want the booking page live before the summer season. They preferred the first concept. Photography is coming from their side, and the owner wants to approve all the copy herself before anything goes live."
+  ]
+ ],
+ [
+  "Can you move our call to four? No scratch that, five would be better.",
+  [
+   "Five would be better."
+  ],
+  [
+   "Can you move our call to four? Five would be better."
+  ]
+ ],
+ [
+  "Hi Lena, I loved the brief and I'd be keen to work on this. My next opening is the first week of May. I could maybe squeeze it in earlier. Cut that, I really can't. Would a May start work for you?",
+  [
+   "Hi Lena, I loved the brief and I'd be keen to work on this. My next opening is the first week of May. Would a May start work for you?"
+  ],
+  [
+   "Hi Lena, I loved the brief and I'd be keen to work on this. My next opening is the first week of May. I could maybe squeeze it in earlier. Would a May start work for you?"
+  ]
+ ],
+ [
+  "Use Redis for the session store. Scratch that. Use Postgres, we already have it running and I don't want another service to look after.",
+  [
+   "Use Postgres, we already have it running and I don't want another service to look after."
+  ],
+  [
+   "Use Redis for the session store. Use Postgres, we already have it running and I don't want another service to look after."
+  ]
+ ],
+ [
+  "We've signed twelve customers since January, um, scratch that, fourteen customers since January, and three of them came from referrals.",
+  [
+   "We've signed fourteen customers since January, and three of them came from referrals."
+  ],
+  [
+   "We've signed twelve customers since January, and three of them came from referrals."
+  ]
+ ],
+ [
+  "I'll drop the font files in the folder this afternoon. The licence covers web and print. Also, your cousin still owes me for the poster. Scratch that last bit. Let me know if the files don't open.",
+  [
+   "I'll drop the font files in the folder this afternoon. The licence covers web and print. Let me know if the files don't open."
+  ],
+  [
+   "I'll drop the font files in the folder this afternoon. The licence covers web and print. Also, your cousin still owes me for the poster. Let me know if the files don't open."
+  ]
+ ],
+ [
+  "Refactor the pricing component so the plans come from a config file instead of being hard coded. Keep the styling exactly as it is. Add a toggle for monthly and yearly. Actually, scratch that, no toggle yet. Run the type check when you're done and tell me what changed.",
+  [
+   "Refactor the pricing component so the plans come from a config file instead of being hard coded. Keep the styling exactly as it is. No toggle yet. Run the type check when you're done and tell me what changed."
+  ],
+  [
+   "Refactor the pricing component so the plans come from a config file instead of being hard coded. Keep the styling exactly as it is. Add a toggle for monthly and yearly. Run the type check when you're done and tell me what changed."
+  ]
+ ],
+ [
+  "Thanks for the intro, Dan. I'll take it from here. Cut that.",
+  [
+   "Thanks for the intro, Dan."
+  ],
+  [
+   "Thanks for the intro, Dan. I'll take it from here."
+  ]
+ ],
+ [
+  "Never mind the typos in the draft, I just want to know if the structure makes sense to you before I polish it.",
+  [
+   "Never mind the typos in the draft, I just want to know if the structure makes sense to you before I polish it."
+  ],
+  [
+   "I just want to know if the structure makes sense to you before I polish it."
+  ]
+ ],
+ [
+  "Could you send over the brand colours and the old logo as a PNG, scratch that, as an SVG if you have it?",
+  [
+   "Could you send over the brand colours and the old logo as an SVG if you have it?"
+  ],
+  [
+   "Could you send over the brand colours and the old logo as a PNG if you have it?"
+  ]
+ ],
+ [
+  "Dear all, please find attached our March update. Revenue grew nine percent and we shipped the mobile app. We also lost our biggest customer. Scratch that, let me word it better. One large customer did not renew, and we expect to replace that revenue by June. Our runway is now sixteen months. As always, reply to this email if you have questions.",
+  [
+   "Dear all, please find attached our March update. Revenue grew nine percent and we shipped the mobile app. One large customer did not renew, and we expect to replace that revenue by June. Our runway is now sixteen months. As always, reply to this email if you have questions."
+  ],
+  [
+   "Dear all, please find attached our March update. Revenue grew nine percent and we shipped the mobile app. We also lost our biggest customer. One large customer did not renew, and we expect to replace that revenue by June. Our runway is now sixteen months. As always, reply to this email if you have questions."
+  ]
+ ],
+ [
+  "I had a look at the proofs and the blue is printing much darker than on screen. I'd blame the printer. Delete the last sentence. Can we ask them for a second proof on the uncoated paper?",
+  [
+   "I had a look at the proofs and the blue is printing much darker than on screen. Can we ask them for a second proof on the uncoated paper?"
+  ],
+  [
+   "I had a look at the proofs and the blue is printing much darker than on screen. I'd blame the printer. Can we ask them for a second proof on the uncoated paper?"
+  ]
+ ],
+ [
+  "So, um, the thing with the onboarding is that people, people drop off at step three. Cut that, step two. That's where we ask for the credit card, and I think we should move it to the end.",
+  [
+   "So the thing with the onboarding is that people drop off at step two. That's where we ask for the credit card, and I think we should move it to the end.",
+   "The thing with the onboarding is that people drop off at step two. That's where we ask for the credit card, and I think we should move it to the end."
+  ],
+  [
+   "The thing with the onboarding is that people drop off at step three. That's where we ask for the credit card, and I think we should move it to the end."
+  ]
+ ],
+ [
+  "Happy birthday! Hope you have a brilliant day. Your present is in the post. Never mind, I haven't sent it yet. Drinks on me next week?",
+  [
+   "Happy birthday! Hope you have a brilliant day. I haven't sent it yet. Drinks on me next week?"
+  ],
+  [
+   "Happy birthday! Hope you have a brilliant day. Your present is in the post. Drinks on me next week?"
+  ]
+ ],
+ [
+  "Add a rate limit of one hundred requests per minute to the public API, scratch that, sixty requests per minute, and return a four twenty nine with a retry after header.",
+  [
+   "Add a rate limit of sixty requests per minute to the public API, and return a four twenty nine with a retry after header.",
+   "Add a rate limit of sixty requests per minute to the public API, and return a 429 with a Retry-After header."
+  ],
+  [
+   "Add a rate limit of one hundred requests per minute to the public API, and return a four twenty nine with a retry after header."
+  ]
+ ],
+ [
+  "We'd like to offer you the role at sixty five thousand plus equity. Cut that, I need to check the equity part first. We'd like to offer you the role, and I'll follow up with the full package tomorrow.",
+  [
+   "I need to check the equity part first. We'd like to offer you the role, and I'll follow up with the full package tomorrow."
+  ],
+  [
+   "We'd like to offer you the role at sixty five thousand plus equity. We'd like to offer you the role, and I'll follow up with the full package tomorrow."
+  ]
+ ],
+ [
+  "The client asked if we could scratch that whole section about awards and use the space for testimonials instead. I think she's right.",
+  [
+   "The client asked if we could scratch that whole section about awards and use the space for testimonials instead. I think she's right."
+  ],
+  [
+   "Whole section about awards and use the space for testimonials instead. I think she's right."
+  ]
+ ],
+ [
+  "Please reply to Anna, scratch that, Hannah, and tell her the kickoff is confirmed for Monday.",
+  [
+   "Please reply to Hannah, and tell her the kickoff is confirmed for Monday.",
+   "Please reply to Hannah and tell her the kickoff is confirmed for Monday."
+  ],
+  [
+   "Please reply to Anna, and tell her the kickoff is confirmed for Monday."
+  ]
+ ],
+ [
+  "The tests are failing on the export module. It's probably the date format. Can you check whether it only fails in CI? Scratch that, it fails locally too. Start with the date parsing and don't touch the snapshot files.",
+  [
+   "The tests are failing on the export module. It's probably the date format. It fails locally too. Start with the date parsing and don't touch the snapshot files."
+  ],
+  [
+   "The tests are failing on the export module. It's probably the date format. Can you check whether it only fails in CI? Start with the date parsing and don't touch the snapshot files."
+  ]
+ ],
+ [
+  "Make the sidebar collapsible and remember the state in local storage. Scratch that, in the user settings, so it follows them across devices.",
+  [
+   "Make the sidebar collapsible and remember the state in the user settings, so it follows them across devices."
+  ],
+  [
+   "Make the sidebar collapsible and remember the state in local storage, so it follows them across devices."
+  ]
+ ],
+ [
+  "I'm not sure this partnership makes sense for us right now. Cut that, too negative. We'd love to revisit this partnership in the autumn, once the new product is out.",
+  [
+   "We'd love to revisit this partnership in the autumn, once the new product is out."
+  ],
+  [
+   "I'm not sure this partnership makes sense for us right now. We'd love to revisit this partnership in the autumn, once the new product is out."
+  ]
+ ],
+ [
+  "I've got two concepts ready for the packaging. The first is quite minimal and the second is more playful, with hand drawn lettering. I prefer the second one. Delete that, I want them to decide on their own. I'll walk you through both on Thursday, and after that you'll have a week to collect feedback from your team.",
+  [
+   "I've got two concepts ready for the packaging. The first is quite minimal and the second is more playful, with hand drawn lettering. I want them to decide on their own. I'll walk you through both on Thursday, and after that you'll have a week to collect feedback from your team."
+  ],
+  [
+   "I've got two concepts ready for the packaging. The first is quite minimal and the second is more playful, with hand drawn lettering. I prefer the second one. I'll walk you through both on Thursday, and after that you'll have a week to collect feedback from your team."
+  ]
+ ],
+ [
+  "Yeah, I'm free on Sunday. Scratch that, I promised my sister I'd help her move. Could we do the Sunday after?",
+  [
+   "I promised my sister I'd help her move. Could we do the Sunday after?",
+   "Yeah, I promised my sister I'd help her move. Could we do the Sunday after?"
+  ],
+  [
+   "Yeah, I'm free on Sunday. Could we do the Sunday after?"
+  ]
+ ],
+ [
+  "Our margin on the starter plan is thin, so I'm thinking we raise it to twenty nine a month. Existing customers keep the old price for a year. Cut that, for six months. New customers pay the new price from the first of June. Can you tell me if that sounds fair before I write to everyone?",
+  [
+   "Our margin on the starter plan is thin, so I'm thinking we raise it to twenty nine a month. Existing customers keep the old price for six months. New customers pay the new price from the first of June. Can you tell me if that sounds fair before I write to everyone?"
+  ],
+  [
+   "Our margin on the starter plan is thin, so I'm thinking we raise it to twenty nine a month. Existing customers keep the old price for a year. New customers pay the new price from the first of June. Can you tell me if that sounds fair before I write to everyone?"
+  ]
+ ],
+ [
+  "There's a scratch on the lens, that's why the product shots look soft. I'll reshoot them. Tomorrow morning. Scratch that, this afternoon, while the light is still good.",
+  [
+   "There's a scratch on the lens, that's why the product shots look soft. I'll reshoot them this afternoon, while the light is still good.",
+   "There's a scratch on the lens, that's why the product shots look soft. I'll reshoot them. This afternoon, while the light is still good."
+  ],
+  [
+   "There's a scratch on the lens, that's why the product shots look soft. I'll reshoot them. Tomorrow morning, while the light is still good."
+  ]
+ ],
+ [
+  "Remove the old analytics script from the layout file. If the cookie banner still references it, delete that reference too, and check the build passes.",
+  [
+   "Remove the old analytics script from the layout file. If the cookie banner still references it, delete that reference too, and check the build passes."
+  ],
+  [
+   "Reference too, and check the build passes."
+  ]
+ ],
+ [
+  "Hi Joel, I've attached the signed agreement. Please countersign and send a copy back to me. Also, could you, no, scratch that. Looking forward to getting started.",
+  [
+   "Hi Joel, I've attached the signed agreement. Please countersign and send a copy back to me. Looking forward to getting started."
+  ],
+  [
+   "Hi Joel, I've attached the signed agreement. Looking forward to getting started."
+  ]
+ ],
+ [
+  "Hi Martin, I can meet you at the cafe on Thursday at 10. Scratch that, Friday at 10.",
+  [
+   "Hi Martin, I can meet you at the cafe on Friday at 10.",
+   "Hi Martin, I can meet you at the cafe Friday at 10."
+  ],
+  [
+   "Hi Martin, I can meet you at the cafe on Thursday at 10."
+  ]
+ ],
+ [
+  "Need 12 sheets of 18 mil ply for the Hendry job. Cut that. 14 sheets of 18 mil ply for the Hendry job, plus a box of 50 mil screws.",
+  [
+   "14 sheets of 18 mil ply for the Hendry job, plus a box of 50 mil screws.",
+   "Need 14 sheets of 18 mil ply for the Hendry job, plus a box of 50 mil screws."
+  ],
+  [
+   "Need 12 sheets of 18 mil ply for the Hendry job, plus a box of 50 mil screws."
+  ]
+ ],
+ [
+  "Hello darling, it's Grandma. I've got your parcel and it's lovely. I was a bit surprised at the colour. No, delete that. Thank you so much and give the children a big kiss from me.",
+  [
+   "Hello darling, it's Grandma. I've got your parcel and it's lovely. Thank you so much and give the children a big kiss from me."
+  ],
+  [
+   "Hello darling, it's Grandma. I've got your parcel and it's lovely. I was a bit surprised at the colour. Thank you so much and give the children a big kiss from me."
+  ]
+ ],
+ [
+  "Hi all, quick update on the website project. The design is signed off and, uh, the developers start on Monday. Budget is tight. Scratch that last bit. We'll have a first version to show you by the end of the month. Please send me any missing photos by Wednesday.",
+  [
+   "Hi all, quick update on the website project. The design is signed off and the developers start on Monday. We'll have a first version to show you by the end of the month. Please send me any missing photos by Wednesday."
+  ],
+  [
+   "Hi all, quick update on the website project. We'll have a first version to show you by the end of the month. Please send me any missing photos by Wednesday."
+  ]
+ ],
+ [
+  "We recruited 48 participants. Scratch that, 46 participants, because two withdrew before the first session.",
+  [
+   "We recruited 46 participants, because two withdrew before the first session."
+  ],
+  [
+   "We recruited 48 participants, because two withdrew before the first session."
+  ]
+ ],
+ [
+  "Can you ask the vet if she does Saturdays? Never mind, I'll ring them myself.",
+  [
+   "I'll ring them myself.",
+   "I'll ring the vet myself.",
+   "Can you ask the vet if she does Saturdays? Never mind, I'll ring them myself."
+  ],
+  [
+   "Can you ask the vet if she does Saturdays?"
+  ]
+ ],
+ [
+  "Tell Peter I'll be there at half six. No, scratch that, quarter to seven.",
+  [
+   "Tell Peter I'll be there at quarter to seven."
+  ],
+  [
+   "Tell Peter I'll be there at half six."
+  ]
+ ],
+ [
+  "Action items from today. Lena books the venue. Tomas sends the invitations. Lena also does the catering. Cut that. Priya does the catering. Everybody checks their travel costs by Friday.",
+  [
+   "Action items from today. Lena books the venue. Tomas sends the invitations. Priya does the catering. Everybody checks their travel costs by Friday."
+  ],
+  [
+   "Action items from today. Lena books the venue. Priya does the catering. Everybody checks their travel costs by Friday."
+  ]
+ ],
+ [
+  "Hi Sue, the boiler man came and it's all working again, thank goodness. It cost 340 pounds. Delete that, no need to go into the money. Anyway, the house is nice and warm for when you come on Sunday.",
+  [
+   "Hi Sue, the boiler man came and it's all working again, thank goodness. No need to go into the money. Anyway, the house is nice and warm for when you come on Sunday."
+  ],
+  [
+   "Hi Sue, the boiler man came and it's all working again, thank goodness. It cost 340 pounds. Anyway, the house is nice and warm for when you come on Sunday."
+  ]
+ ],
+ [
+  "I've ordered the oak for your staircase and it should arrive next week. Then it needs about ten days to settle in the house before I fit it. So we're looking at the 20th. Scratch that, the 24th to be safe.",
+  [
+   "I've ordered the oak for your staircase and it should arrive next week. Then it needs about ten days to settle in the house before I fit it. So we're looking at the 24th to be safe.",
+   "I've ordered the oak for your staircase and it should arrive next week. Then it needs about ten days to settle in the house before I fit it. The 24th to be safe."
+  ],
+  [
+   "I've ordered the oak for your staircase and it should arrive next week. Then it needs about ten days to settle in the house before I fit it. So we're looking at the 20th to be safe."
+  ]
+ ],
+ [
+  "The mean response time was 412 milliseconds in the control group and 387 in the treatment group. This shows that the training works. Strike that, too strong. This suggests that the training may have a small effect on response time.",
+  [
+   "The mean response time was 412 milliseconds in the control group and 387 in the treatment group. This suggests that the training may have a small effect on response time."
+  ],
+  [
+   "The mean response time was 412 milliseconds in the control group and 387 in the treatment group. This shows that the training works. This suggests that the training may have a small effect on response time."
+  ]
+ ],
+ [
+  "Morning, just checking you got the invoice. If not I'll send it again. Scratch that.",
+  [
+   "Morning, just checking you got the invoice."
+  ],
+  [
+   "Morning, just checking you got the invoice. If not I'll send it again."
+  ]
+ ],
+ [
+  "The editor told me to scratch that paragraph about the mayor's brother, so it won't be in the print version.",
+  [
+   "The editor told me to scratch that paragraph about the mayor's brother, so it won't be in the print version."
+  ],
+  [
+   "Paragraph about the mayor's brother, so it won't be in the print version."
+  ]
+ ],
+ [
+  "Hi Jonas, we need to move the steering group. The new date is the 14th of May at 2 p.m. in room 6. Um, cut that, room 6 is being painted. The new date is the 14th of May at 2 p.m. in the main hall. Can you let the others know?",
+  [
+   "Hi Jonas, we need to move the steering group. Room 6 is being painted. The new date is the 14th of May at 2 p.m. in the main hall. Can you let the others know?"
+  ],
+  [
+   "Hi Jonas, we need to move the steering group. The new date is the 14th of May at 2 p.m. in room 6. Can you let the others know?"
+  ]
+ ],
+ [
+  "Interview with the harbour master went well. He's worried about the dredging and says nobody from the ministry has called him since January. He sounded a bit drunk. Delete that. I think he'd talk on the record if we sent him the quotes first. Shall I go back on Thursday with a photographer?",
+  [
+   "Interview with the harbour master went well. He's worried about the dredging and says nobody from the ministry has called him since January. I think he'd talk on the record if we sent him the quotes first. Shall I go back on Thursday with a photographer?"
+  ],
+  [
+   "Interview with the harbour master went well. He's worried about the dredging and says nobody from the ministry has called him since January. He sounded a bit drunk. I think he'd talk on the record if we sent him the quotes first. Shall I go back on Thursday with a photographer?"
+  ]
+ ],
+ [
+  "Load the survey file, drop the rows with missing age, and plot income by region. Scratch that, plot income by age group. Save the figure as a PDF.",
+  [
+   "Load the survey file, drop the rows with missing age, and plot income by age group. Save the figure as a PDF."
+  ],
+  [
+   "Plot income by age group. Save the figure as a PDF."
+  ]
+ ],
+ [
+  "Happy birthday, Elsie! I hope you have a wonderful day. I can't believe you're nine already. Scratch that, ten already. Lots of love from Grandad.",
+  [
+   "Happy birthday, Elsie! I hope you have a wonderful day. I can't believe you're ten already. Lots of love from Grandad."
+  ],
+  [
+   "Happy birthday, Elsie! I hope you have a wonderful day. I can't believe you're nine already. Lots of love from Grandad."
+  ]
+ ],
+ [
+  "The doors are 1981 by 762, not the 838 ones. Can you swap them before you load the van? I'm on site from seven. Cut that, eight.",
+  [
+   "The doors are 1981 by 762, not the 838 ones. Can you swap them before you load the van? I'm on site from eight."
+  ],
+  [
+   "The doors are 1981 by 762, not the 838 ones. Can you swap them before you load the van? I'm on site from seven."
+  ]
+ ],
+ [
+  "Dear parents, the school trip to the museum will go ahead as planned on the 3rd of June. The coach leaves at 8:30 sharp. Children who are late will be left behind. Oh no, scratch that, that sounds awful. Please arrive by 8:15 so that we can leave on time. Children need a packed lunch and a waterproof jacket.",
+  [
+   "Dear parents, the school trip to the museum will go ahead as planned on the 3rd of June. The coach leaves at 8:30 sharp. Please arrive by 8:15 so that we can leave on time. Children need a packed lunch and a waterproof jacket."
+  ],
+  [
+   "Dear parents, the school trip to the museum will go ahead as planned on the 3rd of June. The coach leaves at 8:30 sharp. Children who are late will be left behind. Please arrive by 8:15 so that we can leave on time. Children need a packed lunch and a waterproof jacket."
+  ]
+ ],
+ [
+  "Could you send me the transcript of the hearing? I need it by tonight. Delete the last sentence. Thanks, Miriam.",
+  [
+   "Could you send me the transcript of the hearing? Thanks, Miriam."
+  ],
+  [
+   "Could you send me the transcript of the hearing? I need it by tonight. Thanks, Miriam."
+  ]
+ ],
+ [
+  "He never minded the noise, but the neighbours did, and never mind what the landlord says, there were complaints every week.",
+  [
+   "He never minded the noise, but the neighbours did, and never mind what the landlord says, there were complaints every week."
+  ],
+  [
+   "What the landlord says, there were complaints every week."
+  ]
+ ],
+ [
+  "Okay, so the supplier can deliver on Wednesday. Scratch that. The supplier can deliver on Wednesday morning, but only if we confirm by noon today. Can somebody with sign-off reply to this?",
+  [
+   "The supplier can deliver on Wednesday morning, but only if we confirm by noon today. Can somebody with sign-off reply to this?",
+   "Okay, so the supplier can deliver on Wednesday morning, but only if we confirm by noon today. Can somebody with sign-off reply to this?"
+  ],
+  [
+   "Okay, so the supplier can deliver on Wednesday. Can somebody with sign-off reply to this?"
+  ]
+ ],
+ [
+  "I'll bring the potato salad and Rob's bringing the drinks. Rob's bringing, uh, scratch that, Rob's doing the barbecue and Karen's bringing the drinks.",
+  [
+   "I'll bring the potato salad and Rob's doing the barbecue and Karen's bringing the drinks.",
+   "I'll bring the potato salad, Rob's doing the barbecue and Karen's bringing the drinks.",
+   "I'll bring the potato salad. Rob's doing the barbecue and Karen's bringing the drinks."
+  ],
+  []
+ ],
+ [
+  "Field notes, site three. Water temperature 11.4 degrees. Very little plant cover on the north bank. Two herons. Cut that, one heron. Sample bottles are labelled C1 to C6 and are in the blue cool box.",
+  [
+   "Field notes, site three. Water temperature 11.4 degrees. Very little plant cover on the north bank. One heron. Sample bottles are labelled C1 to C6 and are in the blue cool box."
+  ],
+  [
+   "Field notes, site three. Water temperature 11.4 degrees. One heron. Sample bottles are labelled C1 to C6 and are in the blue cool box."
+  ]
+ ],
+ [
+  "The quote for the decking is 2,800 pounds including materials. Scratch that, 2,800 plus materials. I can start the second week of April.",
+  [
+   "The quote for the decking is 2,800 pounds plus materials. I can start the second week of April.",
+   "The quote for the decking is 2,800 plus materials. I can start the second week of April."
+  ],
+  [
+   "The quote for the decking is 2,800 pounds including materials. I can start the second week of April."
+  ]
+ ],
+ [
+  "Police said two people were arrested at the scene. Scratch that, three people. Both, no, all of them were released without charge on Sunday evening.",
+  [
+   "Police said three people were arrested at the scene. All of them were released without charge on Sunday evening."
+  ],
+  [
+   "Police said two people were arrested at the scene. All of them were released without charge on Sunday evening."
+  ]
+ ],
+ [
+  "Dad's appointment is at the eye clinic on the 17th at 9:40. He mustn't drive afterwards. I'll take him there. Scratch that, my car's in the garage. Could you take him, and I'll sort out his lunch?",
+  [
+   "Dad's appointment is at the eye clinic on the 17th at 9:40. He mustn't drive afterwards. My car's in the garage. Could you take him, and I'll sort out his lunch?"
+  ],
+  [
+   "Dad's appointment is at the eye clinic on the 17th at 9:40. Could you take him, and I'll sort out his lunch?"
+  ]
+ ],
+ [
+  "Add a button to the settings page that exports the notes as a text file. Put it at the bottom. No, scratch that, put it at the top next to the search box. And don't touch the import code.",
+  [
+   "Add a button to the settings page that exports the notes as a text file. Put it at the top next to the search box. And don't touch the import code."
+  ],
+  [
+   "Add a button to the settings page that exports the notes as a text file. Put it at the bottom. And don't touch the import code."
+  ]
+ ],
+ [
+  "If the client doesn't like the green, we can always scratch that idea and go back to the oak finish.",
+  [
+   "If the client doesn't like the green, we can always scratch that idea and go back to the oak finish."
+  ],
+  [
+   "Idea and go back to the oak finish."
+  ]
+ ],
+ [
+  "Thanks for the photos of the garden. The roses look marvellous. I'm quite jealous. Cut that. Mine have got black spot again and I don't know what to do with them. Do you still use that spray from the market?",
+  [
+   "Thanks for the photos of the garden. The roses look marvellous. Mine have got black spot again and I don't know what to do with them. Do you still use that spray from the market?"
+  ],
+  [
+   "Thanks for the photos of the garden. Mine have got black spot again and I don't know what to do with them. Do you still use that spray from the market?"
+  ]
+ ],
+ [
+  "Risks for this week. The permit still isn't through. The printer has a two-week backlog. We're also short of volunteers for the Saturday. Scratch that, Dana found six more people last night. Everything else is on track, and the next check-in is on Monday at 9:30.",
+  [
+   "Risks for this week. The permit still isn't through. The printer has a two-week backlog. Dana found six more people last night. Everything else is on track, and the next check-in is on Monday at 9:30."
+  ],
+  [
+   "Risks for this week. The permit still isn't through. The printer has a two-week backlog. We're also short of volunteers for the Saturday. Everything else is on track, and the next check-in is on Monday at 9:30."
+  ]
+ ],
+ [
+  "The grant deadline is the 1st of October, so I'd like a full draft from each of you by the 10th of September. Strike that, the 5th of September. Please keep your section under two pages.",
+  [
+   "The grant deadline is the 1st of October, so I'd like a full draft from each of you by the 5th of September. Please keep your section under two pages."
+  ],
+  [
+   "The grant deadline is the 5th of September. Please keep your section under two pages."
+  ]
+ ],
+ [
+  "I'm writing a piece on small bakeries for the weekend section and I'd love to talk to you about flour prices. It would take about an hour. Scratch that, 20 minutes at most. I could call you, or I could come by the shop, whichever is easier. My deadline is next Wednesday, so ideally we'd speak before the weekend.",
+  [
+   "I'm writing a piece on small bakeries for the weekend section and I'd love to talk to you about flour prices. It would take 20 minutes at most. I could call you, or I could come by the shop, whichever is easier. My deadline is next Wednesday, so ideally we'd speak before the weekend."
+  ],
+  [
+   "I'm writing a piece on small bakeries for the weekend section and I'd love to talk to you about flour prices. It would take about an hour. I could call you, or I could come by the shop, whichever is easier. My deadline is next Wednesday, so ideally we'd speak before the weekend."
+  ]
+ ],
+ [
+  "See you at the station at four then. Delete that. See you at the house at four.",
+  [
+   "See you at the house at four."
+  ],
+  [
+   "See you at the station at four then."
+  ]
+ ],
+ [
+  "The first interviewee described the move as a relief. The second said the same. Scratch that, wrong person. The fourth said the same, though she missed her old neighbours.",
+  [
+   "The first interviewee described the move as a relief. The fourth said the same, though she missed her old neighbours."
+  ],
+  [
+   "The first interviewee described the move as a relief. The second said the same, though she missed her old neighbours."
+  ]
+ ],
+ [
+  "Hello, I'm calling about the, sorry, I'm writing about the hearing aid I ordered in November. It hasn't arrived and nobody answers the phone. I'm very angry. Scratch that. I would be grateful if you could tell me when it will be sent. My order number is 40718.",
+  [
+   "Hello, I'm writing about the hearing aid I ordered in November. It hasn't arrived and nobody answers the phone. I would be grateful if you could tell me when it will be sent. My order number is 40718."
+  ],
+  [
+   "Hello, I'm writing about the hearing aid I ordered in November. It hasn't arrived and nobody answers the phone. I'm very angry. I would be grateful if you could tell me when it will be sent. My order number is 40718."
+  ]
+ ],
+ [
+  "Hi team, the workshop is confirmed for the 22nd. Lunch is included. Cut that, lunch isn't included, but there's a canteen next door. Please tell me by Friday if you're coming.",
+  [
+   "Hi team, the workshop is confirmed for the 22nd. Lunch isn't included, but there's a canteen next door. Please tell me by Friday if you're coming."
+  ],
+  [
+   "Hi team, the workshop is confirmed for the 22nd. Lunch is included. Please tell me by Friday if you're coming."
+  ]
+ ],
+ [
+  "Use walnut for the drawer fronts. Scratch that, use ash, she wants it lighter.",
+  [
+   "Use ash for the drawer fronts, she wants it lighter.",
+   "Use ash, she wants it lighter."
+  ],
+  [
+   "Use walnut for the drawer fronts, she wants it lighter."
+  ]
+ ],
+ [
+  "The factory opened in 1962 and at its peak employed more than 900 people. Today 40 remain. The owner, who bought the site six years ago, blames energy costs. The union blames the owner. Cut that, bit too neat. The union says he has not invested in new machines since he took over. A decision on the site's future is expected before the summer.",
+  [
+   "The factory opened in 1962 and at its peak employed more than 900 people. Today 40 remain. The owner, who bought the site six years ago, blames energy costs. Bit too neat. The union says he has not invested in new machines since he took over. A decision on the site's future is expected before the summer."
+  ],
+  [
+   "The factory opened in 1962 and at its peak employed more than 900 people. Today 40 remain. The union says he has not invested in new machines since he took over. A decision on the site's future is expected before the summer."
+  ]
+ ],
+ [
+  "I'm fine, love, don't worry. The hip's a bit sore. Scratch that, no scratch that, she'll only fuss. I went for a walk with Margaret this morning and we had soup at the garden centre.",
+  [
+   "I'm fine, love, don't worry. No scratch that, she'll only fuss. I went for a walk with Margaret this morning and we had soup at the garden centre."
+  ],
+  [
+   "I'm fine, love, don't worry. The hip's a bit sore. I went for a walk with Margaret this morning and we had soup at the garden centre."
+  ]
+ ]
+]

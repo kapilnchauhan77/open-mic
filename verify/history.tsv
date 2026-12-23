@@ -48,3 +48,7 @@ ts	id	event	commit	hash	note	result
 2026-12-23T10:00:02Z	service-contract	run	620cae2	4b3d2a54e380ddeb	exit 0, 206.2 s	holds
 2026-12-23T10:03:29Z	rules-safe	sync	620cae2	76754f8a0e6b7862	Remarks before a command are judged with what follows it. 297 tests pass.	holds
 2026-12-23T10:03:30Z	service-contract	sync	620cae2	4b3d2a54e380ddeb	The check of the answer compares every sentence with the dictation. tests/test_commands.py, 16 of 16 planted breaks caught, approval notice.	holds
+2026-12-23T12:24:39Z	rules-safe	run	a94be8f	23353c1bf6cf6b0a	exit 0, 3.5 s	holds
+2026-12-23T12:24:43Z	service-contract	run	a94be8f	d083d17bab7a22b7	exit 0, 217.1 s	holds
+2026-12-23T12:28:34Z	rules-safe	sync	a94be8f	23353c1bf6cf6b0a	Read the changed flags for corrections; the rules tests pass.	holds
+2026-12-23T12:28:34Z	service-contract	sync	a94be8f	d083d17bab7a22b7	Read the new check that a correction replaces one stretch of the old sentence; the server tests pass.	holds
