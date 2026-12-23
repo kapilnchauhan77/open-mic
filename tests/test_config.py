@@ -27,6 +27,7 @@ NODE = next((p for p in (shutil.which("node"), "/opt/homebrew/bin/node", "/usr/l
              if p and os.path.exists(p)), None)
 FLAGGED = "It was like really slow."
 RULED = "Um, can you check the the logs please?"
+RULES_LIMIT = "const RULES_LIMIT = 3000"
 
 RUNNER = r"""
 import { registerHooks } from "node:module"
@@ -168,6 +169,7 @@ class Config(unittest.TestCase):
                 f.write(text)
         os.chmod(os.path.join(self.home, "osascript"), 0o755)
         self.rules("fine")
+        self.rules_limit = RULES_LIMIT
         self.values = dict(SERVICE=self.unused(), TOKEN="t0k3n",
                            RULES_FILE=os.path.join(self.home, "rules.py"))
 
@@ -194,6 +196,8 @@ class Config(unittest.TestCase):
         for name, value in self.values.items():
             self.assertIn(f"__{name}__", config)
             config = config.replace(f"__{name}__", json.dumps(value))
+        self.assertIn(RULES_LIMIT, config)
+        config = config.replace(RULES_LIMIT, self.rules_limit)
         path = os.path.join(self.home, "hex.config.ts")
         with open(path, "w") as f:
             f.write(config)
@@ -299,9 +303,12 @@ class Config(unittest.TestCase):
         folder = os.path.join(self.home, "hex")
         shutil.copytree(os.path.join(ROOT, "src"), folder, ignore=shutil.ignore_patterns("__pycache__"))
         self.values["RULES_FILE"] = os.path.join(folder, "cleanup_rules.py")
+        # The rules start in about 0.7 s, but not on a Mac that is busy with other tests. What happens
+        # after the 3 s is tested above.
+        self.rules_limit = "const RULES_LIMIT = 60000"
         ruled, flagged = self.run_all({"text": RULED}, {"text": FLAGGED})
-        self.assertEqual(ruled["pasted"], "Can you check the logs please?")
-        self.assertEqual(flagged["pasted"], FLAGGED)
+        self.assertEqual(ruled.get("pasted"), "Can you check the logs please?", ruled)
+        self.assertEqual(flagged.get("pasted"), FLAGGED, flagged)
 
     def test_with_the_real_service(self):
         service = test_server.Service(constants={"MAX_WAIT_S": 3, "LONGEST_WAIT_S": 3})
