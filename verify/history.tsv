@@ -38,3 +38,8 @@ ts	id	event	commit	hash	note	result
 2026-12-22T23:12:50Z	service-contract	run	6eeafc3	66d872c942bc2ae1	exit 0, 160 s	holds
 2026-12-22T23:15:40Z	rules-safe	sync	6eeafc3	2f39029bda4f3468	Commas beside fillers stay before a new clause; asides, stutters and character lists extended; tests added, all pass	holds
 2026-12-22T23:15:40Z	service-contract	sync	6eeafc3	66d872c942bc2ae1	Lost-sentence check knows 'the last sentence', 'never mind the X' and asides; tests added, all pass	holds
+2026-12-23T08:01:56Z	rules-safe	run	0fb1bab	a8749d61474260f1	exit 0, 5.6 s	holds
+2026-12-23T08:02:03Z	service-contract	run	0fb1bab	9387de082c538c45	exit 1, 305.3 s	broken
+2026-12-23T08:37:37Z	service-contract	run	a964a32	9387de082c538c45	exit 0, 237.5 s	holds
+2026-12-23T08:41:44Z	rules-safe	sync	a964a32	a8749d61474260f1	Delete the last sentence goes to a model; clock times before OK and the comma after how are you are kept. 98 tests pass.	holds
+2026-12-23T08:41:46Z	service-contract	sync	a964a32	9387de082c538c45	The answer check knows commands with remarks in the same sentence and make it plus a value. 112 tests pass.	holds
