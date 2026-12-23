@@ -1,6 +1,6 @@
 # Audit of Open Mic
 
-An audit of every file in this repository, made on 20 to 23 December 2026 on an Apple silicon Mac with Hex 3.9.0. It lists the problems that were found, how each was fixed, and what every function does and costs.
+An audit of every file in this repository, made on 20 to 24 December 2026 on an Apple silicon Mac with Hex 3.9.0. It lists the problems that were found, how each was fixed, and what every function does and costs.
 
 ## Summary
 
@@ -15,8 +15,9 @@ An audit of every file in this repository, made on 20 to 23 December 2026 on an 
 2. A second review of the rewritten version.
 3. A third review of the fixes, each by an agent that had not written them.
 4. A release check by three agents that had not seen the earlier work, a review of the service by a model of another maker, a check of those fixes by two more agents, and a comparison with the published version by two others. Several more rounds followed on the check of the models' answers. Below, each round has its own letters.
-5. 301 automated tests. They use stand-ins for Hex, launchd, Claude and Codex.
+5. 304 automated tests. They use stand-ins for Hex, launchd, Claude and Codex.
 6. Dictations sent to the real Claude and the real Codex.
+7. A script compared every function in the Python files and the shell scripts with the table at the end of this document. All of them are in it.
 
 ## Benchmarks
 
@@ -71,12 +72,12 @@ A dictation in the first second after the service starts got the text of the rul
 ## Known limits
 
 - Of 185 real dictations, 37% needed a model. The others were cleaned by the rules alone.
-- The last test with new dictations had 60 of them, written by a reviewer before looking at the changes. The check refused 5 of 73 right answers and accepted 5 of 57 wrong ones, down from 12 before the fixes. One of those 5 is fixed too. Two of the rest lose an earlier item of a list, as in "Oma and Uncle Fred on Easter Sunday, sorry, Easter Monday". The wrong answers were invented to be hard. They don't show how often a model really answers that way.
+- The last test with new dictations had 60 of them, written by a reviewer before looking at the changes. The check refused 5 of 73 right answers and accepted 5 of 57 wrong ones, down from 12 before the fixes. The clear mistakes among those 5 and in the reviewer's follow-up cases are fixed too. Three wrong answers stay accepted, because their dictations can be meant both ways. No new dictations were tried after that, so others will slip through. The wrong answers were invented to be hard. They don't show how often a model really answers that way.
 - When an answer is refused, the command and the words it was meant to remove stay in the text, where you can see them. A trial in which the service carried out the command itself removed the wrong words in three cases, so it was taken out.
 - If Claude fails late, Codex has only about 0.7 seconds left, and it usually needs 0.9. You then get the text of the rules. Asking Codex earlier would send more dictations to OpenAI.
 - "Delete the last sentence" always needs a model. In a test with 54 such commands, Claude carried out 46 and Codex 43. The others were pasted as said, and no other sentence was lost. In a later test with 49 hard dictations, Claude made 13 mistakes. The check refused all of them, and one correct answer too, which it now accepts.
 - Hex pastes the words uncleaned until a new or changed config is approved in its Output pane, and only a notification tells you.
-- The check of the answers can't find every mistake. The tests hold 1,728 right and wrong answers to spoken commands and corrections, and it judges all of them correctly, but people speak in more ways than that.
+- The check of the answers can't find every mistake. The tests hold 1,756 right and wrong answers to spoken commands and corrections, and it judges all of them correctly, but people speak in more ways than that.
 - After three uncertain dictations in quick succession, the next one may wait for a new Claude or go to Codex.
 - The first dictation after a long sleep or right after login may get only the rules.
 - The rules can't notice a misheard word that is itself a real word, and they don't fix grammar.
@@ -423,6 +424,11 @@ Three agents who had not seen the earlier work checked the finished version, and
 | L-U6 | low | The tests left temporary folders behind, 1,565 in two days | The stand-ins no longer write a cache into a folder that is already deleted. | fixed |
 | L-U7 | low | The approval check could read Hex's files while Hex changes them, and then tell the person to approve a config that needs no approval. Found by the first full CI run | It reads the first file again and stays silent if that has changed. | fixed |
 | L-U8 | low | The speed test of the rules had a fixed limit of 1 s, too short for a slow machine | It compares the time for the whole text with the time for half of it. | fixed |
+| L-V1 | high | The check still accepted five clear mistakes in a test with new dictations. An earlier item of a list was lost ("Oma and Uncle Fred on Easter Sunday, sorry, Easter Monday"), "not too wide, but" lost its "not", and "we only accept cash, scratch that, cards" kept both | All five are refused, and no answer of a real model that was accepted before is refused now. | fixed |
+| L-V4 | medium | The first version of the fixes for L-V1 refused natural right answers, such as after "not Monday, but Tuesday" or "no wait, Carla and I", and missed two variants of the same mistakes | Found by a comparison with the version before and by a review by another maker's model. The checks are narrower, and all these sentences are in the tests. | fixed |
+| L-V5 | medium | Every 45 minutes the two waiting Claudes are replaced, the second one 5 s after the first. On an overloaded Mac the first new one was not ready by then, so for a few seconds none was, and a dictation got only the text of the rules | A waiting Claude or Codex is replaced only while the other one is ready. Found by the full test run on an Apple silicon Mac with a load average of about 200. | fixed |
+| L-V2 | low | Three mistakes in the same test are still accepted, such as "apples and pears and things, no, red plums" becoming only "red plums" | The dictation can be meant both ways, so a check can't tell. | accepted |
+| L-V3 | low | 20 small functions, most of them inside other functions, had no row in the table below | Added. A script compared every function in the code with the table. | fixed |
 | L-S5 | low | A Claude started before a new sign-in can report "signed out" once more | Costs at most one more minute without Claude. | accepted |
 
 ## Every function
@@ -486,6 +492,15 @@ The last column names the problems from the first audit that touched the functio
 | _opening_marks | Drops marks at the start of a text but keeps the dots of '.5' and '...well'. | none | M4 |
 | clean | Runs all rules in order and returns the text and flags. Its inner step tidies after each rule. | 0.7 ms for 60 words, 2.6 ms for 300 words, 98 ms for 52,800 characters | RT14, SK2, SC19, SC21 |
 | Command line block | Cleans the text from standard input and prints JSON, for when the service is down. | About 0.18 s per run, mostly loading the word list | SC19 |
+| _settle.add | Adds one piece of the tidied text, with a capital letter if a sentence starts there. | small | see the function around it |
+| _apply_layout.fix | Turns one spoken "new line" into a line break, or leaves it when it names a character. | small | see the function around it |
+| _times.fix | Writes one spoken time, such as "three pm", or leaves it when it is unclear. | small | see the function around it |
+| _self_corrections.fix | Replaces one value with the corrected one, or leaves both when they are of different kinds. | small | see the function around it |
+| _discourse_fillers.aside | Judges one ", like," or ", you know," inside a sentence. | small | see the function around it |
+| _discourse_fillers.closing | Judges one ", you know." at the end. | small | see the function around it |
+| _discourse_fillers.opening | Judges one "You know, ..." at the start. | small | see the function around it |
+| _digit_list.counted | Finds spoken numbers that count 1, 2, 3 without a gap. | small | see the function around it |
+| clean.step | Runs one rule, tidies up and notes the flag if the rule was not sure. | small | see the function around it |
 | _names_the_sound | Is a word such as "um" here the thing that is talked about? | small | added by the fixes |
 | _starts_with_a_name | Does a capitalised word come next? | small | added by the fixes |
 | opens_clause | Can this word start a clause of its own? | small | added by the fixes |
@@ -630,6 +645,14 @@ The last column names the problems from the first audit that touched the functio
 | give_up | Logs and exits. | none | none |
 | read_token | Reads the access token or exits. | none | none |
 | main | Opens the port, starts upkeep, serves, closes workers. | rules load about 150 ms CPU, 61 MB at import | SV1, SV16 |
+| ModelError.__init__ | Keeps the kind of failure and a detail for the log. | small | see the function around it |
+| ClaudeWorker.ask | Asks at once if the prompt is loaded, or if this version of Claude never reports that it is ready. | small | added by the fixes |
+| Record.__init__ | Starts with no failures. | small | see the function around it |
+| Record.failed | Counts a failure and sets when the model may be asked again. That is a minute later if it can only be solved by the person, such as a sign-in. | small | added by the fixes |
+| Unit.__init__ | Splits a sentence into the words that are compared. | small | see the function around it |
+| replaced_too_early.stayed | Is this word in the answer more often than the other sentences explain? | small | see the function around it |
+| can_be_the_answer.is_still_there | Is a sentence that was taken back still in the answer? | small | see the function around it |
+| can_be_the_answer.explains | Tries what each command can take back until one choice explains the answer. It stops after a fixed number of tries. | small | see the function around it |
 | kind_by_words | The same, judged by the words of the sentence alone. | small | added by the fixes |
 | is_long | Long dictations have their own record of failures, because they take longer. | small | added by the fixes |
 | as_sentence | Capital letter and full stop for a message. | small | added by the fixes |
@@ -705,6 +728,9 @@ The last column names the problems from the first audit that touched the functio
 | bench_service.claude | Switches the stand-in's mode. | none | none |
 | bench_service.send | Sends one dictation and returns time and source. | 60 s request limit | none |
 | __main__ block | Parses arguments and runs rules and both service benchmarks. | service part runs twice | none |
+| Service.__init__ | Starts the service in a folder of its own with stand-ins for the models. | small | see the function around it |
+| Service.__enter__ | Lets the benchmark use the service in a with block. | small | see the function around it |
+| Service.__exit__ | Stops the service and deletes its folder. | small | see the function around it |
 | Service.write | Writes one stand-in file. | small | added by the fixes |
 | show | The results on one line. | small | added by the fixes |
 | bench_healthy | Start time, rules requests, and flagged requests one after another and two at once. | small | added by the fixes |

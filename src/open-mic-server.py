@@ -590,12 +590,14 @@ class Pool:
         self._drop(unusable)
 
     def check(self):
-        """Replace at most one idle worker, so the other stays warm meanwhile."""
+        """Replace at most one idle worker, and only while the other is warm. On a busy Mac a start can take
+        longer than the time between two checks."""
         self._drop_unusable()
         with self.lock:
             full = len(self.idle) + self.starting >= self.size
             aging = next((w for w in self.idle if w.age() > REFRESH_AFTER_S), None)
-            refresh = full and aging and now() >= self.retry_at and not self.closed
+            others_warm = not self.starting and all(w.warm() for w in self.idle if w is not aging)
+            refresh = full and aging and others_warm and now() >= self.retry_at and not self.closed
             if refresh:
                 self.starting += 1
         if refresh:
@@ -1258,7 +1260,16 @@ def segments(text):
     """The parts of a sentence between the words that correct it. An "actually" at its start corrects nothing in it."""
     parts = [part for part in MARKER.split(text) if part and re.search(r"\w", part)]
     first = [] if MARKER.match(text) else parts[:1]
-    return first + [re.sub(r"(?i)^[\s,]*not [^,.;]+, ", "", part) for part in parts[len(first):]]  # "sorry, not peanuts, cashews"
+    rest = []
+    for before, part in zip([""] + parts, parts):
+        denied = re.match(r"(?i)[\s,]*not ([^,.;]+), (?P<goes_on>but |and |so |because )?", part)
+        if denied:  # "sorry, not peanuts, cashews" and "not red, but blue", but "no wait, not too wide, but the colour is wrong"
+            denies, said = telling_words(denied.group(1)) - MAY_BE_DROPPED, telling_words(before)
+            same = denies <= said or denies & said and not set(compared_words(denied.group(1))) & PLACE_WORDS
+            if not denied.group("goes_on") or same and not NEGATED.search(before):
+                part = part[denied.end(1) + 2:]
+        rest.append(part)
+    return first + rest[len(first):]
 
 
 JOINED = re.compile(r"(?<=\d) (?=\d)")  # "one thirty over ninety" and "130/90"
@@ -1272,10 +1283,17 @@ def main_words(words):
     return [word for word in words if word in MUST_STAY or weight(word) > 1 and word not in MAY_BE_DROPPED]
 
 
+PRONOUNS = {stem(word) for word in "i we you he she it they".split()}
+
+
 def drops_an_item(gone, new):
     """Would the new words take the place of more than the last item of a list? "Some butter and two onions, no, three onions"
     leaves the butter there. "Only onions" may replace the whole list."""
-    if "and" not in gone or "and" in new or {"only", "just"} & set(new) and not has_number(new):
+    # "Carla and I" is a list, "oranges, and it has to rest" and "oranges, and the batter has to rest" are not
+    more = any(word == "and" and not cleanup_rules.has_verb(new[i + 1:i + 5])
+               and (after not in PRONOUNS or not then or then in PLACE_WORDS | WEEKDAYS)
+               for i, (word, after, then) in enumerate(zip(new, new[1:], new[2:] + [""])))
+    if "and" not in gone or more or {"only", "just"} & set(new) and not has_number(new):
         return False
     at = gone.index("and")
     before, last = main_words(gone[:at]), set(main_words(gone[len(gone) - gone[::-1].index("and"):]))
@@ -1304,8 +1322,11 @@ def may_go(old, start, end, new, one, names=frozenset()):
         return True
     if drops_an_item(gone, new):
         return False
+    if instead and old[max(0, start - 1):start] == ["and"] and instead[0] in gone and set(gone[:gone.index(instead[0])]) & PLACE_WORDS:
+        return False  # "Oma and Uncle Fred on Easter Sunday, sorry, Easter Monday": Uncle Fred stays
     for alike in (lambda word: word in WEEKDAYS, lambda word: word[0].isdigit()):  # "Sarah and Tom on Thursday, sorry, Friday": Tom stays
-        if instead and alike(instead[0]) and any(map(alike, main)) and not alike(main[0]):
+        first = next((word for word in instead if word not in MUST_STAY), "")  # "no, only on Saturday"
+        if first and alike(first) and any(map(alike, main)) and not alike(main[0]):
             return False
     if times(old[max(0, start - 1):end]) and not has_number(new) and not set(new) & (TIME_WORDS | WEEKDAYS) and new[0] not in ("i", "we"):
         return False  # "at the library on Friday, no, at the town hall": it is still on Friday
@@ -1316,7 +1337,8 @@ def may_go(old, start, end, new, one, names=frozenset()):
     places = same_places(old, new)
     if places and main_words(old[:start]) != main_words(old[:places[-1]]) and not set(main) & set(instead):
         return False  # "in the cupboard under the stairs, sorry, in the attic"
-    if len(set(main) - set(instead)) > max(1, len(instead)) and not (places or set(main) <= set(replaced_end(old, new))):
+    count = len(instead) + ("and" in gone and new[-2:] in (["and", "i"], ["and", "me"]))  # "Anna and Ben, no wait, Carla and I"
+    if len(set(main) - set(instead)) > max(1, count) and not (places or set(main) <= set(replaced_end(old, new))):
         return False
     if not main_words(rest):
         return True
@@ -1643,7 +1665,8 @@ def can_be_the_answer(final, ruled):
     def is_still_there(unit, whole, others):
         if not unit.telling:
             return unit.verbatim and (unit.whole or len(unit.words) > 1) and not cleanup_rules.ONLY_LEAD_WORDS.fullmatch(unit.text.strip(" .,!?…"))
-        own = set(unit.telling) - others  # only it has these words
+        own = set(unit.telling) - others  # the words that no other sentence has
+        own = own - {"only"} or own  # without its "only" it is still there
         return (unit.mostly if whole else unit.intact) or bool(own) and own <= answer
 
     def explains(place, stack, gone=()):

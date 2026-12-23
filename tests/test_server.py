@@ -1156,8 +1156,8 @@ class KeepingClaudeReady(ServiceTest):
         s.wait_until_warm()
 
         def refreshed():
-            started = s.started()
-            self.assertTrue(any(alive(p) for p in started))
+            started = s.started()  # it may be out of date by the next line
+            self.assertTrue(any(map(alive, started)) or any(map(alive, s.started())))
             return len(started) >= 6
         wait_for(refreshed, seconds=60)
 
@@ -1420,7 +1420,7 @@ class PoolRaces(unittest.TestCase):
                 return self.alive() and self.old < service.MAX_AGE_S
 
             def warm(self):
-                return True
+                return self.said_ready or self.old > service.READY_AFTER_S
 
             def last_words(self):
                 return "ended"
@@ -1482,6 +1482,29 @@ class PoolRaces(unittest.TestCase):
         self.pool.check()
         self.assertNotIn(second, self.pool.idle)
         self.assertEqual((len(self.pool.idle), len(self.workers)), (2, 4))
+
+    def test_the_second_is_replaced_only_when_the_first_new_one_is_ready(self):
+        first, second = self.pool.idle
+        first.old = second.old = self.service.REFRESH_AFTER_S + 1
+        self.starts_ready = False
+        for _ in range(3):  # as on a Mac so busy that a start takes longer than the time between two checks
+            self.pool.check()
+        self.assertTrue(first.stopped or wait_for(lambda: first.stopped))
+        self.assertIn(second, self.pool.idle)
+        self.assertEqual(len(self.workers), 3)
+        self.workers[-1].said_ready = True
+        self.pool.check()
+        self.assertNotIn(second, self.pool.idle)
+
+    def test_nothing_is_replaced_while_another_one_starts(self):
+        old = self.pool.idle[0]
+        old.old = self.service.REFRESH_AFTER_S + 1
+        self.pool.retire(self.pool.idle.pop())
+        wait_for(lambda: len(self.pool.idle) == 2)
+        self.pool.idle.pop()
+        self.pool.starting = 1
+        self.pool.check()
+        self.assertEqual(self.pool.idle, [old])
 
     def test_a_worker_that_starts_during_shutdown_is_stopped(self):
         self.during_a_refresh(self.pool.close)
