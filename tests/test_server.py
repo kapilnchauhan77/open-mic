@@ -26,6 +26,8 @@ from unittest import mock
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 FAKES = os.path.join(ROOT, "tests", "fakes")
+with open(os.path.join(ROOT, "src", "cleanup_rules.py")) as f:
+    THE_RULES = f.read()
 TOKEN = "t0k3n"
 FLAGGED = "It was like really slow."
 RULED = "Um, can you check the the logs please?"
@@ -311,7 +313,7 @@ class ClaudeFails(ServiceTest):
 
     def test_the_rules_text_is_a_partial_cleanup(self):
         s = self.service(plan={"answer": "refuse", "text": "Not logged in"}, files={
-            "cleanup_rules.py": "def clean(text): return 'Partly clean.', ['other']\ndef refresh_words(): return False\n"})
+            "cleanup_rules.py": THE_RULES + "\ndef clean(text): return 'Partly clean.', ['other']\n"})
         self.assertEqual(s.post("um partly clean"), (200, "partial", "<final>Partly clean.</final>"))
 
     def test_a_hanging_worker_is_stopped(self):
@@ -389,7 +391,7 @@ class ClaudeFails(ServiceTest):
         self.assertTrue(s.model_log()[0].endswith(f"PATH=/first folder:/second:{FAKES}:/usr/bin:/bin"))
 
     def test_a_bug_in_the_rules_sends_the_words_to_claude(self):
-        broken = "def clean(text): raise KeyError(text)\ndef refresh_words(): return False\n"
+        broken = THE_RULES + "\ndef clean(text): raise KeyError(text)\n"
         s = self.service(files={"cleanup_rules.py": broken})
         self.assertEqual(s.post(RULED), (200, "claude", f"<final>CLAUDE: {RULED}</final>"))
         s.plan(answer="refuse", text="overloaded")
