@@ -1184,7 +1184,7 @@ def replaced_too_early(unit, new, answer, others):
                 gone, now = main_words(old[start:end]), " ".join(main_words(old[:start] + fresh + old[end:]))
                 if main_words(old[:start]) and gone and main_words(fresh) and f" {now} " in before:
                     rest = main_words(old[end:])
-                    fits.append(may_go(old, start, end, fresh, False, named) or not rest and not any(f" {now} {word} " in before for word in gone))
+                    fits.append(may_go(old, start, end, fresh, False, named) or not rest and not drops_an_item(old[start:end], new.words) and not any(f" {now} {word} " in before for word in gone))
         if fits and not any(fits):
             return True  # "Buy apples and pears, scratch that, plums."
     places = same_places(old, fresh)
@@ -1272,16 +1272,41 @@ def main_words(words):
     return [word for word in words if word in MUST_STAY or weight(word) > 1 and word not in MAY_BE_DROPPED]
 
 
+def drops_an_item(gone, new):
+    """Would the new words take the place of more than the last item of a list? "Some butter and two onions, no, three onions"
+    leaves the butter there. "Only onions" may replace the whole list."""
+    if "and" not in gone or "and" in new or {"only", "just"} & set(new) and not has_number(new):
+        return False
+    at = gone.index("and")
+    before, last = main_words(gone[:at]), set(main_words(gone[len(gone) - gone[::-1].index("and"):]))
+    if not last:
+        return False
+    if not before or last & set(new) and not set(before) & set(new):
+        return True  # it starts in the middle of the list, or the last item is what is said again
+    return "with" not in gone[:at]  # "the large pizza with ham and pineapple, no, the small margherita"
+
+
+def denies_only(old, new):
+    """Does every "not" of the old words stand before a word that is said again? "Emma will not come, no wait, Emma will come late"."""
+    denied = [after for word, after in zip(old, old[1:]) if word == "no"]  # "no onions"
+    old = main_words(old)
+    denied += [after for word, after in zip(old, old[1:] + [""]) if word in ("not", "never", "without", "only")]
+    return set(denied) <= set(new)
+
+
 def may_go(old, start, end, new, one, names=frozenset()):
     """May a correction replace old[start:end] with the new words? It does so at the last place that fits."""
     gone, rest = old[start:end], old[end:]
     main, instead = main_words(gone), main_words(new)
     if not main or not instead and not one:
         return False
-    if start == 0 and not main_words(rest) and new[:2] == old[:2]:
-        return True  # "Emma will not come, no wait, Emma will come but late"
-    if "and" in gone and "and" not in new and "with" not in gone[:gone.index("and")] and main_words(old[start + gone.index("and"):end]) and main_words(gone[:gone.index("and")]):
-        return False  # "some butter and two onions, no, three onions": the butter stays
+    if start == 0 and not main_words(rest) and new[:2] == old[:2] and denies_only(old, new):
+        return True
+    if drops_an_item(gone, new):
+        return False
+    for alike in (lambda word: word in WEEKDAYS, lambda word: word[0].isdigit()):  # "Sarah and Tom on Thursday, sorry, Friday": Tom stays
+        if instead and alike(instead[0]) and any(map(alike, main)) and not alike(main[0]):
+            return False
     if times(old[max(0, start - 1):end]) and not has_number(new) and not set(new) & (TIME_WORDS | WEEKDAYS) and new[0] not in ("i", "we"):
         return False  # "at the library on Friday, no, at the town hall": it is still on Friday
     if set(main) & {"not", "never", "without", "only"} - set(instead) or "half" in main and len(main) > 2 and "half" not in instead:
@@ -1333,7 +1358,8 @@ def stands_corrected(text, answer):
                     for cut, one in [(cut, False) for cut in cuts] + [(cut, True) for cut in ones]:
                         if not may_go(old, start, end, new[:cut], one, names):
                             continue
-                        said = set(old[:start]) & MUST_STAY & {"only", "not", "never"}  # "only in Firefox, no, only in Safari"
+                        # "only in Firefox, no, only in Safari", "pay half the rent on Monday, no, half on Friday"
+                        said = set(old[:start]) & ({"only", "not", "never"} | ({"half"} if new[1:2] and new[1] in PLACE_WORDS else set()))
                         now = old[:start] + [word for word in new[:cut] if word not in said] + old[end:] + new[cut + one:]
                         key = " ".join(main_words(now))
                         if number == len(parts) and (f" {key} " in answer or f" {JOINED.sub('', key)} " in JOINED.sub("", answer)) and not (
@@ -1356,6 +1382,14 @@ def is_corrected(text, in_order, new=0):
     answer, parts = set(in_order), [compared_words(part) for part in segments(text)]
     if len(parts) < 2:
         return False
+    if len(set(parts[-2][:4]) & set(parts[-1][:4])) > 1 or parts[-1][:1] and parts[-1][0] in cleanup_rules.IMPERATIVES:
+        wrong, right = main_words(parts[-2]), main_words(parts[-1])  # "call Anna at six, no wait, call Ben at six": not both
+        pair = [word for word in wrong if word not in right][-1:] + [word for word in right if word not in wrong][:1]
+        if len(pair) == 2 and f" {' '.join(pair)} " in f" {' '.join(main_words(in_order))} ":
+            return False
+    denied, now, given = ({after for word, after in zip(words, words[1:]) if word == "not"} for words in map(main_words, (parts[-2], parts[-1], in_order)))
+    if (denied - now) & set(parts[-1]) & given:
+        return False  # "She can't come on Friday, no wait, she can come on Saturday"
     if ONE.search(text) and parts[-1][-1:] == ["1"]:
         parts[-1].pop()  # "the small suitcase, no, the big one"
     for part, later in zip(parts, parts[1:]):
@@ -1376,7 +1410,8 @@ def is_corrected(text, in_order, new=0):
         return False
     if "".join(word for word in parts[-1] if word[0].isdigit()) in answer:  # "one thirty over ninety" and "130/90"
         answer |= {word for word in parts[-1] if word[0].isdigit()}
-    if set(main_words(parts[-1])) & MUST_STAY - {"am", "pm"} - answer - {"not"}:
+    halves = {"half"} if answer & {"0.5", "½"} else set()
+    if set(main_words(parts[-1])) & MUST_STAY - {"am", "pm", "not"} - answer - halves:
         return False
     return len({word for word in parts[-1] if weight(word) > 1} - MAY_BE_DROPPED - answer) <= new
 
@@ -1407,7 +1442,8 @@ def replaced_end(part, later):
 def that_counts(text):
     """The part of a sentence that holds after its corrections. A "not" stays when only a detail is corrected."""
     parts = segments(text)
-    if len(parts) < 2 or is_a_sentence(parts[-1]) or parts[-1].lower().split()[:2] == parts[0].lower().split()[:2]:
+    if len(parts) < 2 or is_a_sentence(parts[-1]) or (
+            parts[-1].lower().split()[:2] == parts[0].lower().split()[:2] and denies_only(*map(compared_words, (parts[0], parts[-1])))):
         return parts[-1] if parts else ""
     return max(reversed(parts), key=lambda part: len(NEGATED.findall(part)))
 
@@ -1816,6 +1852,8 @@ def check_answer(answer, text, ruled, flags):
         if "ambiguous-cut" in flags and takes_everything_back(ruled):
             return ""
         raise ModelError("unusable", "empty")
+    if len(NEGATED.findall(final)) > max(len(NEGATED.findall(said)) for said in (text, ruled)):
+        raise ModelError("unusable", "a word such as not was added")
     if "ambiguous-cut" not in flags:  # only a cut may remove most of it
         words = len(ruled.split())
         if words >= 12 and len(final.split()) * 3 < words:

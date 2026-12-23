@@ -71,12 +71,12 @@ A dictation in the first second after the service starts got the text of the rul
 ## Known limits
 
 - Of 185 real dictations, 37% needed a model. The others were cleaned by the rules alone.
-- A tester who had not seen the code invented 120 dictations with right and wrong answers. The check refused 12 of 188 right answers and accepted 9 of 93 wrong ones. In 23 more answers aimed at lost list items it accepted 10. After the fixes it refuses 8 right answers and accepts 8 wrong ones and 1 of the 23, but it was tuned on these, so expect new dictations to do worse. The wrong answers were invented to be hard. They don't show how often a model really answers that way.
+- The last test with new dictations had 60 of them, written by a reviewer before looking at the changes. The check refused 5 of 73 right answers and accepted 5 of 57 wrong ones, down from 12 before the fixes. One of those 5 is fixed too. Two of the rest lose an earlier item of a list, as in "Oma and Uncle Fred on Easter Sunday, sorry, Easter Monday". The wrong answers were invented to be hard. They don't show how often a model really answers that way.
 - When an answer is refused, the command and the words it was meant to remove stay in the text, where you can see them. A trial in which the service carried out the command itself removed the wrong words in three cases, so it was taken out.
 - If Claude fails late, Codex has only about 0.7 seconds left, and it usually needs 0.9. You then get the text of the rules. Asking Codex earlier would send more dictations to OpenAI.
 - "Delete the last sentence" always needs a model. In a test with 54 such commands, Claude carried out 46 and Codex 43. The others were pasted as said, and no other sentence was lost. In a later test with 49 hard dictations, Claude made 13 mistakes. The check refused all of them, and one correct answer too, which it now accepts.
 - Hex pastes the words uncleaned until a new or changed config is approved in its Output pane, and only a notification tells you.
-- The check of the answers can't find every mistake. The tests hold 1,361 right and wrong answers to spoken commands and corrections, and it judges all of them correctly, but people speak in more ways than that.
+- The check of the answers can't find every mistake. The tests hold 1,728 right and wrong answers to spoken commands and corrections, and it judges all of them correctly, but people speak in more ways than that.
 - After three uncertain dictations in quick succession, the next one may wait for a new Claude or go to Codex.
 - The first dictation after a long sleep or right after login may get only the rules.
 - The rules can't notice a misheard word that is itself a real word, and they don't fix grammar.
@@ -338,7 +338,7 @@ A different agent checked each set of fixes.
 
 ## Release check: problems in the finished version
 
-Three agents who had not seen the earlier work checked the finished version, and a model of another maker (Codex) reviewed the service. After those fixes, two more agents tried to break the last changes with about 600 dictations (L-F5 to L-F9). A last comparison of about 1,800 dictations with the published version found L-G1 to L-G5. Reviews of the next changes found L-H1 to L-H6, and the review of those fixes found L-J1 to L-J5. Two more agents then checked the rewritten parts (L-K1 to L-K8), and so did a model of another maker (L-M1). Eight more agents then invented realistic dictations or tried to break the result (L-N1 to L-N10). A check of those fixes with 831 dictation and answer pairs found L-P1 to L-P8, and the next one, with 554 pairs, found L-Q1 to L-Q7. The last two checks, with 100 and 120 new dictations, found L-T1 to L-T6.
+Three agents who had not seen the earlier work checked the finished version, and a model of another maker (Codex) reviewed the service. After those fixes, two more agents tried to break the last changes with about 600 dictations (L-F5 to L-F9). A last comparison of about 1,800 dictations with the published version found L-G1 to L-G5. Reviews of the next changes found L-H1 to L-H6, and the review of those fixes found L-J1 to L-J5. Two more agents then checked the rewritten parts (L-K1 to L-K8), and so did a model of another maker (L-M1). Eight more agents then invented realistic dictations or tried to break the result (L-N1 to L-N10). A check of those fixes with 831 dictation and answer pairs found L-P1 to L-P8, and the next one, with 554 pairs, found L-Q1 to L-Q7. The last two checks, with 100 and 120 new dictations, found L-T1 to L-T6. A reviewer checked those fixes and then the fixes for that review (L-U1 to L-U5).
 
 | ID | Severity | Problem | Fix | Status |
 | --- | --- | --- | --- | --- |
@@ -415,6 +415,12 @@ Three agents who had not seen the earlier work checked the finished version, and
 | L-T4 | major | "Some butter and two onions, no, three onions" could lose the butter | An answer that drops the earlier items of the list is refused. | fixed |
 | L-T5 | medium | Correct answers were refused when the whole sentence was said again: "Emma will not come, no wait, Emma will come but late" | They are accepted. | fixed |
 | L-T6 | low | An installer test failed now and then, because the stand-in for Codex was as fast as the one for Claude | The stand-in for Codex now takes half a second. The test then passed 25 times in a row. | fixed |
+| L-U1 | major | When a correction starts with the same words, a lost "without" or "not" was accepted: "a cake without nuts for Leo, sorry, a cake for Mia" | A denial may go only if what it denies is said again. | fixed |
+| L-U2 | major | "Sarah and Tom on Thursday, sorry, Friday" could lose Tom | A day replaces a day, a number replaces a number, and a list keeps its earlier items. | fixed |
+| L-U3 | major | An answer could add a "without" or "not" that nobody said | It is refused. | fixed |
+| L-U4 | major | "Monday at ten, no wait, the dentist is on Tuesday at ten" could become "Monday and Tuesday" | An answer that keeps both is refused. | fixed |
+| L-U5 | major | The first fixes for L-U1 to L-U4 let "half", "right" and "only one" slip through | Those three relaxations were taken back. In return, a few more correct answers are refused, such as "now" for "right now". | fixed |
+| L-U6 | low | The tests left temporary folders behind, 1,565 in two days | The stand-ins no longer write a cache into a folder that is already deleted. | fixed |
 | L-S5 | low | A Claude started before a new sign-in can report "signed out" once more | Costs at most one more minute without Claude. | accepted |
 
 ## Every function
@@ -652,6 +658,8 @@ The last column names the problems from the first audit that touched the functio
 | Unit | A sentence of the dictation, or the part of one that a command in it leaves. | small | added by the fixes |
 | segments | The parts of a sentence between the words that correct it. | small | added by the fixes |
 | main_words | The words that a correction or its answer can't lose. | small | added by the fixes |
+| drops_an_item | Would the new words take the place of more than the last item of a list? | small | added by the fixes |
+| denies_only | Does every "not" of the old words stand before a word that is said again? | small | added by the fixes |
 | may_go | May a correction replace old[start:end] with the new words? | small | added by the fixes |
 | stands_corrected | Is a corrected sentence in the answer as the old one with the new words in the place of some of its words? | small | added by the fixes |
 | is_corrected | Does the answer hold the corrected sentence: all of the last part, and of the parts before no less than the correction replaces? | small | added by the fixes |

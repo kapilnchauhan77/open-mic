@@ -1,4 +1,4 @@
-#!/usr/bin/python3
+#!/usr/bin/python3 -B
 """Stand-in for the claude CLI. It never talks to Anthropic.
 
 With --input-format stream-json it answers each message with

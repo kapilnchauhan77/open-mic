@@ -1,4 +1,4 @@
-#!/usr/bin/python3
+#!/usr/bin/python3 -B
 """Stand-in for launchctl. Keeps its state in $FAKE_LAUNCHCTL_DIR and never talks
 to launchd. `bootstrap` starts the program named in the plist, with launchd's bare
 environment. It refuses anything that could be the live Open Mic: a plist outside

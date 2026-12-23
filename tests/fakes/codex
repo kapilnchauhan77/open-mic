@@ -1,4 +1,4 @@
-#!/usr/bin/python3
+#!/usr/bin/python3 -B
 """Stand-in for `codex app-server`. It never talks to OpenAI.
 
 It answers a dictation with <final>CODEX: text</final>. A test makes it fail by
