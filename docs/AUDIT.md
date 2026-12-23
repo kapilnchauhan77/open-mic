@@ -15,7 +15,7 @@ An audit of every file in this repository, made on 20 to 23 December 2026 on an 
 2. A second review of the rewritten version.
 3. A third review of the fixes, each by an agent that had not written them.
 4. A release check by three agents that had not seen the earlier work, a review of the service by a model of another maker, a check of those fixes by two more agents, and a comparison with the published version by two others.
-5. 279 automated tests. They use stand-ins for Hex, launchd, Claude and Codex.
+5. 284 automated tests. They use stand-ins for Hex, launchd, Claude and Codex.
 6. Dictations sent to the real Claude and the real Codex.
 
 ## Benchmarks
@@ -70,8 +70,10 @@ A dictation in the first second after the service starts got the text of the rul
 
 ## Known limits
 
-- Of 182 real dictations, 38% needed a model. The others were cleaned by the rules alone.
-- Nobody reviewed the last round of fixes (L-G1 to L-G5) again. They have tests, and all 2,253 dictations of the earlier checks were compared once more.
+- Of 182 real dictations, 37% needed a model. The others were cleaned by the rules alone.
+- Nobody reviewed the fixes for L-H2 to L-H4 again. They have tests.
+- "Delete the last sentence" always needs a model. In a test with 54 such commands, Claude carried out 46 and Codex 43. The others were pasted as said, and no other sentence was lost.
+- Hex pastes the words uncleaned until a new or changed config is approved in its Output pane, and Open Mic can't show a warning before that.
 - A model's answer that wrongly drops a sentence is caught only if that sentence has a word that no other sentence has. In a test with hard cases, 7 of 59 such answers got through.
 - After three uncertain dictations in quick succession, the next one may wait for a new Claude or go to Codex.
 - The first dictation after a long sleep or right after login may get only the rules.
@@ -334,7 +336,7 @@ A different agent checked each set of fixes.
 
 ## Release check: problems in the finished version
 
-Three agents who had not seen the earlier work checked the finished version, and a model of another maker (Codex) reviewed the service. After those fixes, two more agents tried to break the last changes with about 600 dictations (L-F5 to L-F9). A last comparison of about 1,800 dictations with the published version found L-G1 to L-G5.
+Three agents who had not seen the earlier work checked the finished version, and a model of another maker (Codex) reviewed the service. After those fixes, two more agents tried to break the last changes with about 600 dictations (L-F5 to L-F9). A last comparison of about 1,800 dictations with the published version found L-G1 to L-G5. Reviews of the next changes found L-H1 to L-H6.
 
 | ID | Severity | Problem | Fix | Status |
 | --- | --- | --- | --- | --- |
@@ -360,6 +362,12 @@ Three agents who had not seen the earlier work checked the finished version, and
 | L-G3 | medium | "That's not what I meant. Scratch that." removed the remark and kept the sentence that was meant | Short remarks about the words themselves are recognised by their form and no longer by a fixed list. | fixed |
 | L-G4 | low | Doubled contractions, a spoken comma before "but I" and lists with fillers needed a model, which the published version handled at once | The rules handle them again. | fixed |
 | L-G5 | low | "Is 3 p.m. OK?" got a full stop in the middle | It stays one sentence. | fixed |
+| L-H1 | high | The meaning of "delete the last sentence" was guessed. The command was often pasted as said, and correct answers to it were refused | A model decides what it refers to, and the check of the answer knows the command, remarks beside it and numbers written as digits. | fixed |
+| L-H2 | high | Correct answers were refused when a remark and the command share a sentence ("That sounds harsh, scratch that.") or a new value follows ("scratch that, make it sixty euros") | Both forms are recognised. | fixed |
+| L-H3 | low | "Is dinner at 7 p.m. OK if I bring Sam?" got a full stop in the middle | The time stays as said when it is unclear. | fixed |
+| L-H4 | low | "How are you, um, so sorry about yesterday" lost its comma | The comma stays and a model decides. | fixed |
+| L-H5 | low | After "scratch that" twice in a row, two corrections in one dictation, or a short remark such as "Wrong month.", a correct answer can be refused | The words are then pasted as said. | accepted |
+| L-H6 | low | After "delete the last sentence, please" an answer that removes only the command is accepted | No words are lost. | accepted |
 | L-S5 | low | A Claude started before a new sign-in can report "signed out" once more | Costs at most one more minute without Claude. | accepted |
 
 ## Every function
@@ -437,14 +445,18 @@ The last column names the problems from the first audit that touched the functio
 | _gap_after_object | After "you", "it" or "that": does the clause go on, or does a new one start? | small | added by the fixes |
 | _restarts | "so so what", "There there is": doubled on purpose elsewhere, but here one is too many. | small | added by the fixes |
 | is_aside | Is this about the words just said ("That's not what I meant") and not part of the text? | small | added by the fixes |
+| may_be_aside | Can this, right beside a command, be about the words said before it? | small | added by the fixes |
+| _is_remark_or_unclear | may_be_aside, or anything short that only points back: "That's an old figure.", "Wrong street." When this is wrong, a model is asked without need. | small | added by the fixes |
 | _has_verb | Does a clause such as "my phone died" or "the shop was closed" say something happened? | small | added by the fixes |
 | _is_a_character | "Split on tab, new line, or space", but "I left a quote, new line, and I hope you like it". | small | added by the fixes |
 | _names_the_mark | Does the clause end on a verb, so that the mark is its object? | small | added by the fixes |
+| _ends_a_clause | "Thanks for the update", but "Now tap" and "Our parser handles" may wait for "comma" as their object. | small | added by the fixes |
 | _speaks_its_marks | Is every mark in this text a spoken one? | small | added by the fixes |
 | _is_clock_time | Without dots: "at three PM" is a time, "three PM tools" and "for one am" are not. | small | added by the fixes |
 | _time_ends_sentence | A capital follows "3 p.m.": is the last dot a full stop too? | small | added by the fixes |
 | _like_may_matter | ", like," can open a quote ("she was, like, no way") or be the verb ("would you, like, some tea"). | small | added by the fixes |
 | _leaves_the_list | "Can you do this today?", but not "Please ask him" or "When it asks, click yes". | small | added by the fixes |
+| is_said_to_the_reader | Is the "delete the last line" at `start` a request to change something, and not a command to this program? | small | added by the fixes |
 
 ### `src/cleanup-prompt.txt`
 
@@ -570,7 +582,10 @@ The last column names the problems from the first audit that touched the functio
 | takes_everything_back | Is "scratch that" the last thing said, after a pause and with at most one sentence before it? | small | added by the fixes |
 | sentences | The sentences, split where the rules see a full stop ("Dr. | small | added by the fixes |
 | telling_words | The words that show which sentence they come from. | small | added by the fixes |
+| is_no_sentence | "Oh, wait." or a remark on the words, which a command reaches past. | small | added by the fixes |
 | lost_sentence | Is a sentence gone that no cut command can mean? | small | added by the fixes |
+| numbers | The numbers in a text, whether written "400" or "four hundred". | small | added by the fixes |
+| half_cut | "Delete the last sentence" is a command, and then it goes together with the sentence before it, or it is said to the reader, and then both stay. | small | added by the fixes |
 
 ### `templates/hex.config.ts`
 

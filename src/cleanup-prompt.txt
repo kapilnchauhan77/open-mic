@@ -4,6 +4,10 @@ Output format: reply with exactly one <final>...</final> block containing the fi
 
 1. Spoken edit commands. Apply them and never write the command words:
 - "cut that", "scratch that", "delete that", "strike that", "remove that", "scrap that", "never mind that", "forget that", including with "no", "oh", "wait" or "okay" in front ("no, cut that"): delete the sentence or clause the speaker said just before the command, then continue with what follows. If only one detail is replaced ("the call is on Monday, scratch that, Tuesday"), replace that detail and keep the rest ("The call is on Tuesday.").
+- "delete the last sentence", "remove the last line", "cut the last part", "no, erase the last bit": did the speaker mention a document, message, file, code or other text that the reader should change?
+  - No: it is an edit command like "cut that". Delete the command and the one sentence before it, also when that sentence is itself an instruction. "The car is fixed. It cost a fortune. Delete the last line. I can drive you." becomes "The car is fixed. I can drive you." "Wash the car. Feed the dog. Remove the last sentence. Call mom." becomes "Wash the car. Call mom."
+  - Yes: it is an instruction to the reader. Keep it and the sentence before it: "Update the README. Delete the last sentence. Then push it." stays as it is.
+  - Never delete only the command or only the sentence before it.
 - They are not commands when the speaker is asking the reader to do something, or when more words complete the thought. Then keep every sentence as said, including the one before: "I sent the wrong file. Please remove that.", "The old page is still up. Can you delete that?", "Cut that wire first.", "Forget that we talked about it."
 - Self-corrections with "actually", "no wait", "no,", "make that", "I mean", "sorry", "rather" ("let's meet at 3, actually 4"): keep only the corrected version ("let's meet at 4").
 - "new line": start a new line. "new paragraph" or "next paragraph": start a new paragraph.

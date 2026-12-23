@@ -576,6 +576,88 @@ class Corrected(unittest.TestCase):
                      "What are you thinking of, um, the blue one?"):
             self.assertEqual(clean(text), (re.sub(r" um,", "", text), ["hesitation"]))
 
+    def test_the_last_sentence_is_always_left_to_a_model(self):
+        """It may be the speaker's own sentence or one in somebody's text, and only the meaning tells."""
+        for text in (
+                "The demo went well. The client wants a discount. Scratch the last sentence. The contract is almost ready.",
+                "The newsletter looks good. Scratch the last line.", "I read your story. The ending is weak. Scratch the last line.",
+                "Update the README. Delete the last sentence. Then push it.", "Thanks for your message. Erase the last sentence.",
+                "Did you get my text? No, delete the last line. Did you get my call?",
+                "Dinner is at seven. Scratch the last line I just dictated. We can meet tomorrow."):
+            self.assertEqual(clean(text), (text, ["ambiguous-cut"]))
+        for text in ("Please delete the last sentence.", "Could you remove the last line?", "Drop the last item from the cart.",
+                     "I will scratch the last line off the list.",
+                     "I'll take that back to the store tomorrow.", "We always forget the last thing on the shelf."):
+            self.assertEqual(clean(text), (text, []))
+
+    def test_a_command_that_needs_judgement_goes_to_a_model(self):
+        for text in (
+                # "The last part" may be only "with Anna".
+                "I'll come at five with Anna. Scratch the last part.", "The demo went well. We won. Scratch that last bit.",
+                # The reader may be asked to change the text.
+                "The report looks good. Scratch the last line. We don't have the data.",
+                "Update the menu for Friday. Scratch the last line. We ran out of fish.",
+                # A text further back, or none at all, says nothing about this command.
+                "Email Sarah the numbers. She was rude yesterday. Delete the last sentence. Call Tom.",
+                "Text Mom that I landed. Delete the last sentence. Call Tom.",
+                "I passed the driving test. My sister failed hers. Delete the last sentence. Let's celebrate on Friday.",
+                "I booked a table for eight. The food is terrible there. Delete the last sentence. See you at seven.",
+                "The demo was on Monday, scratch that last Friday.", "He is lazy. Scratch that last comment. He works hard.",
+                # The word before the command ends another sentence.
+                "I really don't trust you. Delete the last sentence. We can talk on Friday.",
+                "The car is fixed. It cost a fortune. Delete the previous sentence. I can drive you tomorrow.",
+                "The car is fixed. It cost a fortune. Scratch the last two sentences. I can drive you tomorrow.",
+                "The car is fixed. It cost a fortune. Get rid of the last sentence. I can drive you tomorrow.",
+                "Rent went up again. The kitchen needs paint. Erase that. The kitchen needs tiles.",
+                "Rent went up again. The kitchen needs paint. I take that back. The kitchen needs tiles.",
+                # A remark on the words, and not what was taken back.
+                *(f"The meeting is on Monday. We need ten chairs. {remark} Scratch that. We need twelve chairs." for remark in (
+                    "Totally wrong.", "All wrong.", "That doesn't make sense.", "Not what I meant.", "That's a bad idea.",
+                    "That came out weird.", "Let me try that again.", "Wait a minute.", "That's too harsh.",
+                    "That is not what I was trying to say.", "That's the wrong day.", "I said the wrong month.",
+                    "That sounds too negative.", "I shouldn't have said that.", "I meant something else.",
+                    "I'm not sure that's right.", "That's an old figure.", "Wrong street.")),
+                *(f"The contract is signed. We need ten chairs. Scratch that. {remark} We need twelve chairs." for remark in (
+                    "That was a mistake.", "I got that wrong.", "I messed up.", "That didn't sound right.",
+                    "I meant the other room."))):
+            out, flags = clean(text)
+            self.assertEqual(out, text)
+            self.assertIn("ambiguous-cut", flags, text)
+
+    def test_words_that_only_look_doubled_or_misplaced(self):
+        for text, flag in (
+                ("If you don't don't worry.", "repeat"), ("People who don't don't get paid.", "repeat"),
+                ("Now tap comma and then the space bar.", "spoken-punctuation"),
+                ("Our new CSV parser handles comma and it fails on tabs.", "spoken-punctuation"),
+                ("Matches digits, new line, or letters.", "layout"), ("Skip whitespace, new line, tab.", "layout"),
+                ("I can't, um, just send it without me.", "hesitation"), ("I don't, um, only on Fridays.", "hesitation"),
+                ("How are you, um, so sorry about yesterday.", "hesitation"),
+                ("How are you, um, when you have a minute, call me.", "hesitation"),
+                ("How are you, um, okay so I have news.", "hesitation"),
+                ("How are you, um, good to see you.", "hesitation"), ("What is it, um, you want?", "hesitation"),
+                ("Where are you, um, bring the charger.", "hesitation"), ("Who is it, um, Dana?", "hesitation"),
+                ("Can you, um, we need this today.", "hesitation"), ("Is that, um, Sam said it was fine.", "hesitation")):
+            self.assertIn(flag, clean(text)[1], text)
+        for text, expected in (
+                ("I don't don't want it.", "I don't want it."), ("Please don't don't touch that.", "Please don't touch that."),
+                ("I'm I'm not sure.", "I'm not sure."), ("I'll I'll send it tomorrow.", "I'll send it tomorrow."),
+                ("I went home comma and then I slept.", "I went home, and then I slept."),
+                ("It rained all day comma and we stayed inside.", "It rained all day, and we stayed inside."),
+                ("Why is it, um, so slow?", "Why is it so slow?"), ("How is that, um, okay?", "How is that okay?"),
+                ("Where were you, um, when I called?", "Where were you when I called?"),
+                ("How are you, um, feeling?", "How are you feeling?"),
+                ("Yes, two, um, coffees, three teas.", "Yes, two coffees, three teas."),
+                ("Can do 3 p.m. Okay, see you then.", "Can do 3 pm. Okay, see you then."),
+                ("Is 3 p.m. OK if I bring Sam?", "Is 3 pm OK if I bring Sam?"), ("Is 9 a.m. OK, Tom?", "Is 9 am OK, Tom?"),
+                ("Where is that, um, file you sent me?", "Where is that file you sent me?"),
+                ("When are you, um, free this week?", "When are you free this week?"),
+                ("Name, new line, phone number, new line, number of guests.", "Name,\nPhone number,\nNumber of guests."),
+                ("Is dinner at 7 p.m. OK if I bring Sam?", "Is dinner at 7 p.m. OK if I bring Sam?"),
+                ("Is lunch at 1 p.m. OK, or later?", "Is lunch at 1 p.m. OK, or later?"),
+                ("Can you do 3 p.m. OK?", "Can you do 3 p.m. OK?"),
+                ("Hi Sam, is 3 p.m. OK?", "Hi Sam, is 3 pm OK?"), ("Is 3 p.m. okay with you?", "Is 3 pm okay with you?")):
+            self.assertEqual(clean(text), (expected, []))
+
     def test_doubled_contractions_and_a_spoken_comma_before_and(self):
         for text, expected in (("It's it's not working.", "It's not working."), ("I, I don't know.", "I don't know."),
                                ("I'm tired comma but I'll finish it", "I'm tired, but I'll finish it."),
@@ -936,7 +1018,9 @@ class FlaggedAndUntouched(unittest.TestCase):
         ("The plan is solid. Never mind that the budget is small.", "ambiguous-cut"),
         ("Email the client. Scrap that. Call them.", "ambiguous-cut"),
         ("Email the client. Undo that. Call them.", "ambiguous-cut"),
-        ("Email the client. Scratch the last sentence. Call them.", "ambiguous-cut"),
+        ("Email the client. Delete the last sentence. Call them.", "ambiguous-cut"),
+        ("The server is back. It was my fault. Forget the last sentence. All jobs run.", "ambiguous-cut"),
+        ("Scratch the last sentence of the draft. Send it.", "ambiguous-cut"),
         ("Send it to John, no, Sarah.", "self-correction"),
         ("Send it to John. No, Sarah.", "self-correction"),
         ("Send it to John, no Sarah.", "self-correction"),

@@ -18,6 +18,8 @@ Open Mic is an add-on for Hex. It is not made by or affiliated with Hex or its a
 
 You can say "cut that", "scratch that", "strike that" or "forget that" to delete the sentence before it. If that was all you said, nothing is pasted.
 
+"Delete the last sentence" and "scratch the last line" work too, but a model has to decide whether you mean your own words, so they take about a second. If you mentioned a document, a message or some other text just before, Open Mic keeps the command and the sentence before it.
+
 ## Requirements
 
 - macOS with [Hex](https://github.com/anomalyco/hex) installed and set up. Tested with Hex 3.9.0.

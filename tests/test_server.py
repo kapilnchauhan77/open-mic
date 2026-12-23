@@ -471,7 +471,13 @@ class ClaudesAnswer(ServiceTest):
                 ("Never mind that, the insurance expires on Monday. Call them today.", "Call them today."),
                 ("Buy milk for Anna. Send me the slides and the video. Never mind the video.", "Send me the slides."),
                 ("Send the draft to Eva, never mind that, send it to Max and tell him the deadline is Tuesday. Thanks.",
-                 "Thanks.")):
+                 "Thanks."),
+                # A sentence that only sounds like a remark, a clause without a comma, another sentence on the same thing.
+                ("I said yes to Tom. The parcel arrives on Monday. Never mind that. It arrives on Friday.",
+                 "The parcel arrives on Friday."),
+                ("The demo is ready. Never mind the budget but please tell Lisa the deadline is Friday.", "The demo is ready."),
+                ("The video is great. Send me the slides and the video. Never mind the video.", "Send me the slides."),
+                ("The car is fixed. It was ninety dollars. Delete the last sentence. I can drive you.", "I can drive you.")):
             self.assertEqual(self.said(f"<final>{answer}</final>", said)[0], "partial", said)
         for text, answer in (
                 (text, contract + " Send the invoice."),
@@ -497,8 +503,96 @@ class ClaudesAnswer(ServiceTest):
                  "1. Milk\n2. Eggs\n3. Butter"),
                 ("The launch moves to Friday next week. Oh, wait. Never mind that. Ask Sam.", "Ask Sam."),
                 ("Tell Anna about the budget. If you have time, call me. Never mind that. Book a room.",
-                 "Tell Anna about the budget. Book a room.")):
+                 "Tell Anna about the budget. Book a room."),
+                ("Can you review the pull request today? Also merge the hotfix. Never mind the hotfix, it is already merged.",
+                 "Can you review the pull request today? The hotfix is already merged."),
+                ("Buy milk. Book a table for Friday. Never mind the table. Call Dana.", "Buy milk. Call Dana."),
+                ("Water the plants. Wash the windows. Never mind the second one. Call the babysitter.",
+                 "Water the plants. Call the babysitter."),
+                ("The kickoff is confirmed. The painters come on Tuesday. That's a bad idea. Never mind that. Lunch is at noon.",
+                 "The kickoff is confirmed. Lunch is at noon."),
+                ("The client called. He is a fool. That's too harsh. Delete the last sentence. Call him back.",
+                 "The client called. Call him back.")):
             self.assertEqual(self.said(f"<final>{answer}</final>", text), ("claude", f"<final>{answer}</final>"))
+
+    def test_delete_the_last_sentence_goes_with_its_sentence_or_not_at_all(self):
+        demo = "The demo went well. The client wants a discount. Delete the last sentence. We met last week."
+        readme = "Update the README, it is like really old. Delete the last sentence. Then push it."
+        for text, answer in (
+                (demo, "The demo went well. The client wants a discount. We met last week."),
+                (demo, "The demo went well. Delete the last sentence. We met last week."),
+                (readme, "Then push it."), (readme, "Update the README, it is really old. Then push it."),
+                ("It was like really cold. Please remove the last line.", "It was really cold."),
+                ("The meeting is at three. Delete the last part. Bring the slides.", "The meeting is at 3. Bring the slides.")):
+            self.assertEqual(self.said(f"<final>{answer}</final>", text)[0], "partial", answer)
+        for text, answer in (
+                (demo, "The demo went well. We met last week."), (demo, demo),
+                ("The car is fixed. It was ninety dollars. Delete the last sentence. I can drive you.",
+                 "The car is fixed. I can drive you."),
+                ("I'll ask Tom. I don't know what to do. Delete the last sentence. Call me tonight.",
+                 "I'll ask Tom. Call me tonight."),
+                ("I booked a table for eight. The food is, like, terrible there. Delete the last sentence. See you at seven.",
+                 "I booked a table for eight. See you at 7."),
+                ("The car is fixed. It cost a fortune. The paint is new. Delete the last two sentences. I can drive you.",
+                 "The car is fixed. I can drive you."),
+                ("The meeting is at three. Delete the last part. It's at four.", "The meeting is at 4."),
+                ("The budget is twenty thousand dollars. Remove the last bit, thirty thousand.", "The budget is $30,000."),
+                ("Open the doc. Delete the last line, no, the last paragraph. Send it to Tom.",
+                 "Open the doc. Delete the last paragraph. Send it to Tom."),
+                ("I'll come at five with Anna. Remove the last bit. Save me a seat.", "I'll come at five. Save me a seat."),
+                (readme, "Update the README, it is really old. Delete the last sentence. Then push it.")):
+            self.assertEqual(self.said(f"<final>{answer}</final>", text), ("claude", f"<final>{answer}</final>"))
+
+    def test_correct_answers_to_commands_and_wrong_ones(self):
+        roof = "The roof leaks. The gutter is bent. Never mind the last sentence. The roofer comes at noon."
+        taxi = "The taxi is late. I'll be there in a minute. Delete the last sentence. Order without me."
+        bill = "The kitchen is painted. The bill came to four hundred dollars. Delete the last sentence. We can move in."
+        desk = "Send Kim the contract. Never mind the mess on my desk. The keys are in the drawer."
+        cake = "Rob called. Sorry, I can't make it. The cake is ready. Delete the last sentence. Bring plates."
+        for text, answer in (
+                (roof, "The roof leaks. The gutter is bent. The roofer comes at noon."), (taxi, "Order without me."),
+                (bill, "The kitchen is painted. The bill came to $400. We can move in."), (cake, "Rob called. Bring plates."),
+                (desk, "The keys are in the drawer."),
+                ("The demo for Kim moved to Friday because the video is late. Never mind the video. Call me.", "Call me.")):
+            self.assertEqual(self.said(f"<final>{answer}</final>", text)[0], "partial", answer)
+        for text, answer in (
+                (roof, "The roof leaks. The roofer comes at noon."), (taxi, "The taxi is late. Order without me."),
+                (bill, "The kitchen is painted. We can move in."),
+                ("The shop is closed. I bought bread. Delete that sentence. We need butter.", "The shop is closed. We need butter."),
+                ("The shop is closed. I bought bread. Scratch that part. We need butter.", "The shop is closed. We need butter."),
+                ("The shop is closed. I bought bread. Get rid of the last sentence. We need butter.",
+                 "The shop is closed. We need butter."),
+                ("The shop is closed. I bought bread. Delete last sentence. We need butter.", "The shop is closed. We need butter."),
+                ("The meeting is on Monday. That's the wrong day. Delete that. Lunch is at noon on Friday.",
+                 "Lunch is at noon on Friday."),
+                ("The kitchen is painted. It cost a fortune. I think that's wrong. Delete the last sentence. We can move in.",
+                 "The kitchen is painted. We can move in."),
+                ("The meeting is at three. Delete the last part. It's at three thirty.", "The meeting is at 3:30."),
+                ("The sink is leaking. Water is everywhere. Delete the last sentence, please. Call the plumber.",
+                 "The sink is leaking. Call the plumber."),
+                ("The sink is leaking. Water is everywhere. Never mind that, thanks. Call the plumber.",
+                 "The sink is leaking. Call the plumber."),
+                ("The plan is stupid. That sounds harsh, scratch that. We need more details.", "We need more details."),
+                ("Offer them fifty euros for the table, scratch that, make it sixty euros.",
+                 "Offer them 60 euros for the table."),
+                ("The taxi is late. I'm really sorry. Delete the last sentence. Order without me.",
+                 "The taxi is late. Order without me."),
+                ("The shop is closed. I bought bread. Delete the last sentence I just said. We need butter.",
+                 "The shop is closed. We need butter."),
+                ("Order pizza. Order wine. Delete the last sentence, I mean the one about wine. Get drinks.",
+                 "Order pizza. Get drinks."),
+                ("The oven is hot. The bread is in. It smells great. Remove the last 2 sentences. The soup is on.",
+                 "The oven is hot. The soup is on."),
+                ("Invite Paul and Rita. Never mind Rita. Set the table for five.", "Invite Paul. Set the table for five."),
+                ("The hotel is booked. The meeting starts at two. Never mind that. Three o'clock. Pack light.",
+                 "The hotel is booked. The meeting starts at 3. Pack light.")):
+            self.assertEqual(self.said(f"<final>{answer}</final>", text), ("claude", f"<final>{answer}</final>"))
+        for text in ("I love you. I miss you. Delete the last two sentences.", "I hate Mondays. I take that back.",
+                     "I hate Mondays. Delete the last sentence, please.", "I hate Mondays. That's wrong. Delete that."):
+            self.assertEqual(self.said("<final></final>", text), ("claude", "<final></final>"), text)
+        for text in ("The newsletter looks good. Delete the last line.", "Call Ann. Call Bob. Delete the last sentence.",
+                     "I'll come at five with Anna. Delete the last part."):
+            self.assertEqual(self.said("<final></final>", text)[0], "partial", text)
 
     def test_taking_everything_back_pastes_nothing(self):
         s = self.service(plan={"answer": "say", "text": "<final></final>"})
@@ -507,7 +601,8 @@ class ClaudesAnswer(ServiceTest):
         self.assertEqual(len(commands), 8, commands)
         for text in [f"If you have time, call me. {command.capitalize()}." for command in commands] + [
                 "Let's move it to Friday, because Sam is away. No, forget that, please.", "Never mind that.",
-                "So the build is broken. Hang on, scratch that. Scratch that.", "So the build is broken and scratch that"]:
+                "So the build is broken. Hang on, scratch that. Scratch that.", "So the build is broken and scratch that",
+                "I hate Mondays. Delete the last sentence.", "I hate Mondays. No, never mind the last sentence."]:
             self.assertEqual(s.post(text), (200, "claude", "<final></final>"), text)
         time.sleep(0.5)
         self.assertEqual(s.notices(), [])  # it was a good answer
@@ -517,7 +612,9 @@ class ClaudesAnswer(ServiceTest):
         for text in ("The call is on Monday. Scratch that. Tuesday.", "The old page is still up, delete that?",
                      "I will not forget that.", self.LONG, "He looked at the page and told me: delete that.",
                      'She read it twice and said, "cut that."', "Open the old file and delete that.",
-                     "The launch moves to Friday. Sam will call the client. If you have time, call me. Scratch that."):
+                     "The launch moves to Friday. Sam will call the client. If you have time, call me. Scratch that.",
+                     "Delete the last sentence.",
+                     "I'll come at five with Anna. Cut the last part."):
             source, out = self.said("<final></final>", text)
             self.assertEqual(source, "partial", text)
             self.assertIn(text.split()[-1], out)
