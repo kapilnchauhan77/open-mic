@@ -1158,7 +1158,7 @@ class KeepingClaudeReady(ServiceTest):
         def refreshed():
             started = s.started()  # it may be out of date by the next line
             self.assertTrue(any(map(alive, started)) or any(map(alive, s.started())))
-            return len(started) >= 6
+            return len(started) >= 6 and not any(map(alive, started[:2]))
         wait_for(refreshed, seconds=60)
 
     def test_two_flagged_dictations_are_answered_side_by_side(self):
@@ -1505,6 +1505,52 @@ class PoolRaces(unittest.TestCase):
         self.pool.starting = 1
         self.pool.check()
         self.assertEqual(self.pool.idle, [old])
+
+    def test_a_dictation_during_a_refresh_leaves_a_ready_worker(self):
+        self.starts_ready = False
+        ready = self.pool.idle[1]
+        old, worker = self.during_a_refresh(lambda: self.pool.idle.pop(1))  # the dictation gets the ready one
+        self.assertIs(worker, ready)
+        self.assertIn(old, self.pool.idle)
+        self.assertFalse(old.stopped)
+        self.assertTrue(self.pool.warm())
+        self.pool.fill()
+        self.assertEqual(len(self.pool.idle), 2)
+        self.workers[-1].said_ready = True
+        self.pool.check()  # the refresh is made up for as soon as the new one is ready
+        self.assertNotIn(old, self.pool.idle)
+
+    def test_a_refresh_that_comes_too_late_leaves_no_third_worker(self):
+        self.starts_ready = False
+        old, _ = self.during_a_refresh(lambda: setattr(self.pool.idle[1], "said_ready", False))
+        self.assertIn(old, self.pool.idle)
+        self.assertEqual(len(self.pool.idle), 2)
+        wait_for(lambda: len(self.living()) == 2)
+
+    def test_workers_that_expire_during_a_refresh_do_not_push_out_the_new_one(self):
+        def expire():
+            for worker in self.pool.idle:
+                worker.old = self.service.MAX_AGE_S + 1
+        self.during_a_refresh(expire)
+        self.assertFalse(self.workers[-1].stopped)
+        self.assertIs(self.pool.check_out(), self.workers[-1])
+
+    def test_a_worker_that_comes_back_during_a_start_leaves_no_third_one(self):
+        first, second = self.pool.check_out(), self.pool.check_out()
+        self.pool.retire(first)
+        wait_for(self.is_starting.is_set)
+        wait_for(lambda: len(self.pool.idle) == 2)
+        self.pool.idle.pop().stop()
+        self.is_starting.clear()
+        self.may_start.clear()
+        fill = threading.Thread(target=self.pool.fill)
+        fill.start()
+        self.assertTrue(self.is_starting.wait(20))
+        self.pool._give_back(second)
+        self.may_start.set()
+        fill.join(20)
+        self.assertEqual(len(self.pool.idle), 2)
+        wait_for(lambda: len(self.living()) == 2)
 
     def test_a_worker_that_starts_during_shutdown_is_stopped(self):
         self.during_a_refresh(self.pool.close)

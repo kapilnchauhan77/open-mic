@@ -554,11 +554,14 @@ class Pool:
             with self.lock:
                 self.starting -= 1
                 if worker and not self.closed:
-                    self.idle.append(worker)
-                    worker = None
-                    if replaces in self.idle:  # it may have been checked out meanwhile
-                        self.idle.remove(replaces)
-                        worker = replaces
+                    usable = [w for w in self.idle if self._usable(w)]
+                    spare = None  # dictations may have taken or returned workers meanwhile
+                    if replaces in self.idle and any(w.warm() for w in usable if w is not replaces):
+                        spare = replaces
+                    elif len(usable) >= self.size:
+                        spare = worker
+                    self.idle = [w for w in self.idle + [worker] if w is not spare]
+                    worker = spare
         if worker:
             in_background(worker.stop)
 
