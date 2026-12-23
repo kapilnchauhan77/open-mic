@@ -58,3 +58,5 @@ ts	id	event	commit	hash	note	result
 2026-12-23T13:54:53Z	service-contract	sync	570a957	e7134af5b9ec8e64	The approval check reads Hex's status file a second time and tells nothing if it changed. The server tests pass.	holds
 2026-12-23T20:19:22Z	service-contract	run	c09e5d0	d2f557afc9fc7cc8	exit 0, 308.3 s	holds
 2026-12-23T20:24:43Z	service-contract	sync	c09e5d0	d2f557afc9fc7cc8	Five more wrong corrections are refused and an idle worker is replaced only while the other is ready. All 304 tests pass on Apple silicon and on Intel.	holds
+2026-12-23T22:18:08Z	service-contract	run	5e0c7c8	cf8c6952290df882	exit 0, 274.8 s	holds
+2026-12-23T22:22:51Z	service-contract	sync	5e0c7c8	cf8c6952290df882	The pool looks again who is ready when a replacement has started. All 308 tests pass on Apple silicon and on Intel.	holds
