@@ -10,11 +10,7 @@ permissions:
 
 jobs:
   test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, macos-15-intel]  # Apple silicon and Intel
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-15-intel  # GitHub often has no Apple silicon machine free, and then runs no test at all
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4

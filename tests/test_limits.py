@@ -48,9 +48,13 @@ class Limits(unittest.TestCase):
         }
         for name, text in cases.items():
             with self.subTest(name):
-                started = time.process_time()
-                clean(text)
-                self.assertLess(time.process_time() - started, 1.0)
+                spent = []
+                for part in (text[:len(text) // 2], text):
+                    started = time.process_time()
+                    clean(part)
+                    spent.append(time.process_time() - started)
+                # Twice the text takes twice as long, or four times if a rule is quadratic. Under 1 s is always fine.
+                self.assertLess(spent[1], max(1.0, 3 * spent[0]))
 
 
 if __name__ == "__main__":

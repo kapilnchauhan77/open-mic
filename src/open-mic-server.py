@@ -1995,7 +1995,10 @@ def approval_is_missing():
     if read_hex_file("transform-trust.json").get("approved") == permissions["hash"]:
         return False
     # After a crash of Hex its file still says "active".
-    return True if subprocess.run(HEX_RUNS, stdout=subprocess.DEVNULL, timeout=10).returncode == 0 else None
+    if subprocess.run(HEX_RUNS, stdout=subprocess.DEVNULL, timeout=10).returncode != 0:
+        return None
+    # Hex may have changed its files while they were read here.
+    return True if read_hex_file("personal-commands.json") == status else None
 
 
 def watch_approval():

@@ -211,7 +211,7 @@ A dictation in the first second after the service starts got the text of the rul
 | INS-19 | medium | README did not help check, troubleshoot or update | Test phrases, troubleshooting, log path, update steps and the tested Hex version are in the README. | fixed |
 | INS-20 | low | Uninstall claimed removals that did not happen and left the log | Says when nothing was installed, lists only existing kept files, and deletes the log. | fixed |
 | INS-21 | medium | Service down sent every dictation to Claude | The Hex config now runs only the local rules when the service fails; it never calls a model. | fixed |
-| INS-22 | medium | No test covered the full install or failures | Stand-in launchctl and failure switches cover full install, uninstall, failures and the Hex config. CI workflow not yet run. | fixed |
+| INS-22 | medium | No test covered the full install or failures | Stand-in launchctl and failure switches cover full install, uninstall, failures and the Hex config. The CI runs them on an Intel Mac. | fixed |
 | INS-M1 | high | A moved claude stopped the whole service | Service starts without claude, searches the usual folders, and logs which one it uses. | fixed |
 | INS-M2 | medium | open-mic ran last and undid Lowercase and No final period | If Hex's own steps run before open-mic in the default mode, one note names them, says open-mic should come first, and how: turn it off in the Output pane and run install.sh again, which puts it first. The order is not changed. Other modes are not checked, because the installer never adds open-mic there. | fixed |
 | INS-M3 | low | Readiness curl could hang forever | curl has a time limit and the loop gives up after 30 s; a silent listener is now refused by the port check. | fixed |
@@ -421,6 +421,8 @@ Three agents who had not seen the earlier work checked the finished version, and
 | L-U4 | major | "Monday at ten, no wait, the dentist is on Tuesday at ten" could become "Monday and Tuesday" | An answer that keeps both is refused. | fixed |
 | L-U5 | major | The first fixes for L-U1 to L-U4 let "half", "right" and "only one" slip through | Those three relaxations were taken back. In return, a few more correct answers are refused, such as "now" for "right now". | fixed |
 | L-U6 | low | The tests left temporary folders behind, 1,565 in two days | The stand-ins no longer write a cache into a folder that is already deleted. | fixed |
+| L-U7 | low | The approval check could read Hex's files while Hex changes them, and then tell the person to approve a config that needs no approval. Found by the first full CI run | It reads the first file again and stays silent if that has changed. | fixed |
+| L-U8 | low | The speed test of the rules had a fixed limit of 1 s, too short for a slow machine | It compares the time for the whole text with the time for half of it. | fixed |
 | L-S5 | low | A Claude started before a new sign-in can report "signed out" once more | Costs at most one more minute without Claude. | accepted |
 
 ## Every function
@@ -782,4 +784,4 @@ The last column names the problems from the first audit that touched the functio
 | Function | What it does | Cost or bottleneck | Problems found |
 | --- | --- | --- | --- |
 | Triggers and permissions | Run on pushes to main and pull requests, read-only. | none | none |
-| test job | Syntax-check scripts, run all tests and the rules benchmark on macOS. | 20 min limit; test_install alone took 117 s locally; workflow not yet run | INS-22 |
+| test job | Syntax-check scripts, run all tests and the rules benchmark on macOS. | 40 min limit; test_install alone took 117 s locally; the CI needs about 15 min | INS-22 |

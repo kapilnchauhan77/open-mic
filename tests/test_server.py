@@ -310,14 +310,17 @@ class Approval(ServiceTest):
         status = {"transformations": [{"id": id}], "permissions": {"hash": hash, "fetch": True} if permissions else None,
                   "hostState": state}
         settings = {"dictation_processing": {"default_mode": {"transformations": [chosen]}, "modes": []}}
-        for name, content in (("settings.json", settings), ("transform-trust.json", {"approved": approved}),
-                              ("personal-commands.json", status)):
+        # "starting" first: the service may look at any moment, and files that do not belong together tell it nothing.
+        for name, content in (("personal-commands.json", dict(status, hostState="starting")), ("settings.json", settings),
+                              ("transform-trust.json", {"approved": approved}), ("personal-commands.json", status)):
             self.hex_file(service, name, content)
         return folder
 
     def hex_file(self, service, name, content):
-        with open(os.path.join(service.home, "Library", "Application Support", "hex", name), "w") as f:
+        path = os.path.join(service.home, "Library", "Application Support", "hex", name)
+        with open(path + ".new", "w") as f:
             json.dump(content, f)
+        os.replace(path + ".new", path)
 
     def test_a_waiting_config_is_told_and_told_again(self):
         s = self.service(constants={"HEX_RUNS": ["/usr/bin/true"], "APPROVAL_CHECK_S": 0.05, "APPROVAL_AGAIN_S": 1})
@@ -344,6 +347,19 @@ class Approval(ServiceTest):
     def test_nothing_is_told_after_a_crash_of_hex(self):
         s = self.service(constants={"APPROVAL_CHECK_S": 0.05, "HEX_RUNS": ["/usr/bin/false"]})
         self.hex_says(s)
+        time.sleep(0.5)
+        self.assertEqual(s.notices(), [])
+
+    def test_files_that_hex_changes_during_the_check_are_read_again(self):
+        change = """for f in "$HOME/Library/Application Support/hex/personal-commands.json"; do
+                        [ -e "$f" ] && sed -i "" s/active/starting/ "$f"; done; true"""
+        s = self.service(constants={"HEX_RUNS": ["/bin/sh", "-c", change], "APPROVAL_CHECK_S": 0.05})
+        folder = self.hex_says(s)
+
+        def changed():
+            with open(os.path.join(folder, "personal-commands.json")) as f:
+                return "starting" in f.read()
+        wait_for(changed)
         time.sleep(0.5)
         self.assertEqual(s.notices(), [])
 

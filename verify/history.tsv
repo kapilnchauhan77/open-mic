@@ -54,3 +54,5 @@ ts	id	event	commit	hash	note	result
 2026-12-23T12:28:34Z	service-contract	sync	a94be8f	d083d17bab7a22b7	Read the new check that a correction replaces one stretch of the old sentence; the server tests pass.	holds
 2026-12-23T13:24:43Z	service-contract	run	c09e2c3	8c84848bc8000547	exit 0, 364.8 s	holds
 2026-12-23T13:31:06Z	service-contract	sync	c09e2c3	8c84848bc8000547	Read the changed checks of corrections: lists keep their items, denials stay, nothing is denied that was not said. The server tests pass.	holds
+2026-12-23T13:48:42Z	service-contract	run	570a957	e7134af5b9ec8e64	exit 0, 362 s	holds
+2026-12-23T13:54:53Z	service-contract	sync	570a957	e7134af5b9ec8e64	The approval check reads Hex's status file a second time and tells nothing if it changed. The server tests pass.	holds
