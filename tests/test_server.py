@@ -301,6 +301,88 @@ class Answers(ServiceTest):
         self.assertEqual(self.shared.post("a " * 2000000)[0], 413)
 
 
+class Approval(ServiceTest):
+    """Hex pastes the words uncleaned until the person allows a new or changed config."""
+
+    def hex_says(self, service, hash="b2", approved="a1", id="open-mic", permissions=True, state="active", chosen="open-mic"):
+        folder = os.path.join(service.home, "Library", "Application Support", "hex")
+        os.makedirs(folder, exist_ok=True)
+        status = {"transformations": [{"id": id}], "permissions": {"hash": hash, "fetch": True} if permissions else None,
+                  "hostState": state}
+        settings = {"dictation_processing": {"default_mode": {"transformations": [chosen]}, "modes": []}}
+        for name, content in (("settings.json", settings), ("transform-trust.json", {"approved": approved}),
+                              ("personal-commands.json", status)):
+            self.hex_file(service, name, content)
+        return folder
+
+    def hex_file(self, service, name, content):
+        with open(os.path.join(service.home, "Library", "Application Support", "hex", name), "w") as f:
+            json.dump(content, f)
+
+    def test_a_waiting_config_is_told_and_told_again(self):
+        s = self.service(constants={"HEX_RUNS": ["/usr/bin/true"], "APPROVAL_CHECK_S": 0.05, "APPROVAL_AGAIN_S": 1})
+        self.hex_says(s)
+        wait_for(lambda: len(s.notices()) >= 2)
+        self.assertIn("Output", s.notices()[0])
+        self.assertIn("waits for approval", s.log())
+        self.hex_says(s, approved="b2")
+        wait_for(lambda: "Hex config is approved" in s.log())
+        count = len(s.notices())
+        time.sleep(1.5)
+        self.assertEqual(len(s.notices()), count)
+
+    def test_a_restart_of_hex_is_no_approval(self):
+        s = self.service(constants={"HEX_RUNS": ["/usr/bin/true"], "APPROVAL_CHECK_S": 0.05})
+        self.hex_says(s)
+        wait_for(s.notices)
+        for state in ("stopped", "starting", "active"):
+            self.hex_says(s, state=state)
+            time.sleep(0.3)
+        self.assertEqual(len(s.notices()), 1)
+        self.assertNotIn("is approved", s.log())
+
+    def test_nothing_is_told_after_a_crash_of_hex(self):
+        s = self.service(constants={"APPROVAL_CHECK_S": 0.05, "HEX_RUNS": ["/usr/bin/false"]})
+        self.hex_says(s)
+        time.sleep(0.5)
+        self.assertEqual(s.notices(), [])
+
+    def test_a_config_that_was_never_approved_is_told_once_at_first(self):
+        s = self.service(constants={"HEX_RUNS": ["/usr/bin/true"], "APPROVAL_CHECK_S": 0.05})
+        os.remove(os.path.join(self.hex_says(s), "transform-trust.json"))
+        wait_for(s.notices)
+        time.sleep(0.5)
+        self.assertEqual(len(s.notices()), 1)
+
+    def test_an_approval_that_cannot_be_read_is_not_told(self):
+        s = self.service(constants={"HEX_RUNS": ["/usr/bin/true"], "APPROVAL_CHECK_S": 0.05})
+        trust = os.path.join(self.hex_says(s, approved="b2"), "transform-trust.json")
+        os.chmod(trust, 0)
+        time.sleep(0.4)
+        self.assertEqual(s.notices(), [])
+        self.assertLessEqual(s.log().count("cannot check the approval"), 1)
+
+    def test_nothing_is_told_when_hex_waits_for_nothing_of_ours(self):
+        s = self.service(constants={"HEX_RUNS": ["/usr/bin/true"], "APPROVAL_CHECK_S": 0.05})
+        time.sleep(0.3)  # no files of Hex
+        for state in ({"approved": "b2"}, {"id": "other"}, {"permissions": False}, {"state": "stopped"},
+                      {"state": "starting"}, {"chosen": "other"}):
+            self.hex_says(s, **state)
+            time.sleep(0.3)
+        os.remove(os.path.join(self.hex_says(s, approved="b2"), "settings.json"))
+        self.hex_file(s, "transform-trust.json", {"approved": "a1"})
+        time.sleep(0.3)
+        folder = self.hex_says(s, approved="b2")
+        for broken in ("", "[]", "{\"permissions\": 1}", "\x00"):
+            with open(os.path.join(folder, "personal-commands.json"), "w") as f:
+                f.write(broken)
+            time.sleep(0.2)
+        self.assertEqual(s.notices(), [])
+        self.assertNotIn("Traceback", s.log())
+        self.hex_says(s)  # the check still runs
+        wait_for(s.notices)
+
+
 class ClaudeFails(ServiceTest):
     """Without Codex: what is pasted is the rules' text."""
 
@@ -595,6 +677,48 @@ class ClaudesAnswer(ServiceTest):
         for text in ("The newsletter looks good. Delete the last line.", "Call Ann. Call Bob. Delete the last sentence.",
                      "I'll come at five with Anna. Delete the last part."):
             self.assertEqual(self.said("<final></final>", text)[0], "partial", text)
+
+    def test_answers_after_several_commands_and_short_remarks(self):
+        sink = "The sink is leaking. Water is everywhere. "
+        kept = "The sink is leaking. Water is everywhere. Call the plumber."
+        twice = ("The taxi is late. The bus is full. Delete the last sentence. The train runs. The tram is stuck. "
+                 "Delete the last sentence. Order without me.")
+        anna = "The taxi is late. The bus is full. Delete the last sentence. Tell Anna to delete the last sentence."
+        for text, answer in (
+                (sink + "Delete the last sentence, please. Call the plumber.", kept),
+                (sink + "Delete the last sentence, thanks. Call the plumber.", kept),
+                (sink + "Delete the last sentence please.", "The sink is leaking. Water is everywhere."),
+                (sink + "Delete the last sentence. Call the plumber.", "The sink is leaking and water is everywhere. Call the plumber."),
+                (anna, "The taxi is late. The bus is full. Tell Anna to delete the last sentence."),
+                (twice, "The taxi is late. The bus is full. The train runs. The tram is stuck. Order without me."),
+                (twice, "The taxi is late. The train runs. The tram is stuck. Order without me."),
+                (twice, "The taxi is late. Order without me."),
+                ("Dinner is at six. Scratch that. Dinner is at seven. Bring wine. Delete the last sentence. Bring dessert.",
+                 "Dinner is at seven. Bring wine. Bring dessert."),
+                ("The shop is closed. I bought bread. We need butter. Scratch that. Scratch that. Call me.", "Call me."),
+                ("The office is closed. Lunch is in May. Wrong month. Scratch that. Lunch is in June.", "Lunch is in June."),
+                ("The office is closed. Ship it to Rome. Not today. Scratch that. Ship it to Milan.", "Ship it to Milan.")):
+            model, pasted = self.said(f"<final>{answer}</final>", text)
+            self.assertEqual(model, "partial", answer)
+            self.assertNotEqual(pasted, f"<final>{answer}</final>")
+        for text, answer in (
+                (twice, "The taxi is late. The train runs. Order without me."),
+                (anna, "The taxi is late. Tell Anna to delete the last sentence."),
+                ("Dinner is at six. Scratch that. Dinner is at seven. Bring wine. Delete the last sentence. Bring dessert.",
+                 "Dinner is at 7. Bring dessert."),
+                ("The shop is closed. I bought bread. We need butter. Scratch that. Scratch that. Call me.",
+                 "The shop is closed. Call me."),
+                # Said twice it can also be one command.
+                ("The shop is closed. I bought bread. We need butter. Scratch that. Scratch that. Call me.",
+                 "The shop is closed. I bought bread. Call me."),
+                ("The shop is closed. I bought bread. No, scratch that. Delete that. We need butter.", "We need butter."),
+                ("The office is closed. Lunch is in May. Wrong month. Scratch that. Lunch is in June.",
+                 "The office is closed. Lunch is in June."),
+                ("The office is closed. Ship it to Rome. Not Rome. Scratch that. Ship it to Milan.",
+                 "The office is closed. Ship it to Milan."),
+                ("The office is closed. The price is up. Too negative. Scratch that. The price moved.",
+                 "The office is closed. The price moved.")):
+            self.assertEqual(self.said(f"<final>{answer}</final>", text), ("claude", f"<final>{answer}</final>"))
 
     def test_taking_everything_back_pastes_nothing(self):
         s = self.service(plan={"answer": "say", "text": "<final></final>"})

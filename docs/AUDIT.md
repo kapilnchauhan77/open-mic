@@ -15,7 +15,7 @@ An audit of every file in this repository, made on 20 to 23 December 2026 on an 
 2. A second review of the rewritten version.
 3. A third review of the fixes, each by an agent that had not written them.
 4. A release check by three agents that had not seen the earlier work, a review of the service by a model of another maker, a check of those fixes by two more agents, and a comparison with the published version by two others.
-5. 284 automated tests. They use stand-ins for Hex, launchd, Claude and Codex.
+5. 297 automated tests. They use stand-ins for Hex, launchd, Claude and Codex.
 6. Dictations sent to the real Claude and the real Codex.
 
 ## Benchmarks
@@ -71,10 +71,10 @@ A dictation in the first second after the service starts got the text of the rul
 ## Known limits
 
 - Of 182 real dictations, 37% needed a model. The others were cleaned by the rules alone.
-- Nobody reviewed the fixes for L-H2 to L-H4 again. They have tests.
-- "Delete the last sentence" always needs a model. In a test with 54 such commands, Claude carried out 46 and Codex 43. The others were pasted as said, and no other sentence was lost.
-- Hex pastes the words uncleaned until a new or changed config is approved in its Output pane, and Open Mic can't show a warning before that.
-- A model's answer that wrongly drops a sentence is caught only if that sentence has a word that no other sentence has. In a test with hard cases, 7 of 59 such answers got through.
+- The fixes for L-K1 to L-M1 were not reviewed again. The examples from those reviews are tests now.
+- "Delete the last sentence" always needs a model. In a test with 54 such commands, Claude carried out 46 and Codex 43. The others were pasted as said, and no other sentence was lost. In a later test with 49 hard dictations, Claude made 13 mistakes. The check refused all of them, and one correct answer too, which it now accepts.
+- Hex pastes the words uncleaned until a new or changed config is approved in its Output pane, and only a notification tells you.
+- The check of the answers can't find every mistake. The tests hold about 270 right and wrong answers to spoken commands, and it judges all of them correctly, but people speak in more ways than that.
 - After three uncertain dictations in quick succession, the next one may wait for a new Claude or go to Codex.
 - The first dictation after a long sleep or right after login may get only the rules.
 - The rules can't notice a misheard word that is itself a real word, and they don't fix grammar.
@@ -336,7 +336,7 @@ A different agent checked each set of fixes.
 
 ## Release check: problems in the finished version
 
-Three agents who had not seen the earlier work checked the finished version, and a model of another maker (Codex) reviewed the service. After those fixes, two more agents tried to break the last changes with about 600 dictations (L-F5 to L-F9). A last comparison of about 1,800 dictations with the published version found L-G1 to L-G5. Reviews of the next changes found L-H1 to L-H6.
+Three agents who had not seen the earlier work checked the finished version, and a model of another maker (Codex) reviewed the service. After those fixes, two more agents tried to break the last changes with about 600 dictations (L-F5 to L-F9). A last comparison of about 1,800 dictations with the published version found L-G1 to L-G5. Reviews of the next changes found L-H1 to L-H6, and the review of those fixes found L-J1 to L-J5. Two more agents then checked the rewritten parts (L-K1 to L-K8), and so did a model of another maker (L-M1).
 
 | ID | Severity | Problem | Fix | Status |
 | --- | --- | --- | --- | --- |
@@ -366,8 +366,22 @@ Three agents who had not seen the earlier work checked the finished version, and
 | L-H2 | high | Correct answers were refused when a remark and the command share a sentence ("That sounds harsh, scratch that.") or a new value follows ("scratch that, make it sixty euros") | Both forms are recognised. | fixed |
 | L-H3 | low | "Is dinner at 7 p.m. OK if I bring Sam?" got a full stop in the middle | The time stays as said when it is unclear. | fixed |
 | L-H4 | low | "How are you, um, so sorry about yesterday" lost its comma | The comma stays and a model decides. | fixed |
-| L-H5 | low | After "scratch that" twice in a row, two corrections in one dictation, or a short remark such as "Wrong month.", a correct answer can be refused | The words are then pasted as said. | accepted |
-| L-H6 | low | After "delete the last sentence, please" an answer that removes only the command is accepted | No words are lost. | accepted |
+| L-H5 | low | After "scratch that" twice in a row, two corrections in one dictation, or a short remark such as "Wrong month.", a correct answer can be refused | The check of the answer was rewritten. It compares every sentence of the dictation with the answer, in order and with numbers as digits, and works out which sentences the commands may have removed. | fixed |
+| L-H6 | low | After "delete the last sentence, please" an answer that removes only the command is accepted | The same check refuses an answer in which the sentence that was taken back is still there. | fixed |
+| L-J1 | high | Nothing told the person while Hex waited for approval of the config and pasted uncleaned words | The service reads Hex's own state files and shows a notification, again every hour. It stays quiet while Hex is closed or Open Mic is switched off. | fixed |
+| L-J2 | high | "Oh shoot, scratch that." or "The date is wrong. Scratch that." removed only the remark, and nothing showed that the wrong sentence stayed | A short sentence before the command that may be a remark goes to a model. | fixed |
+| L-J3 | high | The check accepted wrong answers: one of two sentences removed, a changed number lost, a sentence further back lost, or the sentence kept with its number written differently | The rewritten check refuses them. The 52 dictations of the review with 138 answers are tests now. | fixed |
+| L-J4 | low | "Scratch the last, uh, sentence." and "Delete the last five sentences." were not recognised as commands | They are. | fixed |
+| L-J5 | low | "Why is it, um, not working?", "I called Tom comma and he said yes" and "letter, new line, number one" needed a model, and "3 p.m. Okay, talk soon" could lose its full stop | The rules handle them. | fixed |
+| L-K1 | high | The check accepted answers in which a sentence of common words ("I will be there.") was lost, or stayed although it was taken back | Such sentences are compared word for word. | fixed |
+| L-K2 | high | The check accepted answers that lost the correction after the command, an item of a counted list, or the sentence before one that starts with "This" or "That" | Everything that was not taken back must be there with its numbers. The number of a list item no longer counts as the item. | fixed |
+| L-K3 | high | "Never mind Rita" after "Paul and Rita are coming" accepted an answer that kept Rita and dropped Paul | The named thing must be gone and the rest must be there. | fixed |
+| L-K4 | high | A sentence that was taken back was not noticed when the answer joined it to its neighbour ("Friday and Saturday") or wrote its number as "$12.50", "80k" or "15-20" | A word that only that sentence has shows that it stayed. These forms of numbers are compared. | fixed |
+| L-K5 | low | Correct answers were refused after "the door code is ..." and "Delete the last sentence. And the one before that." | Both are recognised. | fixed |
+| L-K6 | high | "Change of plans, scratch that." and "Let me check the calendar real quick. Scratch that." removed only the remark | What follows the command shows which sentence was meant. When that is unclear, a model decides. | fixed |
+| L-K7 | medium | Changes of this round kept a wrong comma in "delete, um, the last slide", asked a model without need after "We should hire two people. Scratch that." and turned "Alt comma" into a comma | The rules handle them again. | fixed |
+| L-K8 | low | The approval notice could appear after a crash of Hex, or when Hex has no settings yet | The service checks that Hex runs and that Open Mic is chosen. | fixed |
+| L-M1 | medium | Review by a model of another maker: "Joanna" and "Joanne" were the same word for the check, two "Delete the last sentence" could count as one, and a text without spaces was not limited | Words are compared without their endings, each such command must take something, and the limit counts the words that are compared. | fixed |
 | L-S5 | low | A Claude started before a new sign-in can report "signed out" once more | Costs at most one more minute without Claude. | accepted |
 
 ## Every function
@@ -447,6 +461,8 @@ The last column names the problems from the first audit that touched the functio
 | is_aside | Is this about the words just said ("That's not what I meant") and not part of the text? | small | added by the fixes |
 | may_be_aside | Can this, right beside a command, be about the words said before it? | small | added by the fixes |
 | _is_remark_or_unclear | may_be_aside, or anything short that only points back: "That's an old figure.", "Wrong street." When this is wrong, a model is asked without need. | small | added by the fixes |
+| _topics | The words that show what a sentence is about. | small | added by the fixes |
+| _may_be_a_remark | Can the sentence before a command be about the one before it: "Too formal.", "Oh shoot", "I misread that."? | small | added by the fixes |
 | _has_verb | Does a clause such as "my phone died" or "the shop was closed" say something happened? | small | added by the fixes |
 | _is_a_character | "Split on tab, new line, or space", but "I left a quote, new line, and I hope you like it". | small | added by the fixes |
 | _names_the_mark | Does the clause end on a verb, so that the mark is its object? | small | added by the fixes |
@@ -581,11 +597,20 @@ The last column names the problems from the first audit that touched the functio
 | Record | What the last failures of a model say about the next dictation. | small | added by the fixes |
 | takes_everything_back | Is "scratch that" the last thing said, after a pause and with at most one sentence before it? | small | added by the fixes |
 | sentences | The sentences, split where the rules see a full stop ("Dr. | small | added by the fixes |
-| telling_words | The words that show which sentence they come from. | small | added by the fixes |
-| is_no_sentence | "Oh, wait." or a remark on the words, which a command reaches past. | small | added by the fixes |
-| lost_sentence | Is a sentence gone that no cut command can mean? | small | added by the fixes |
-| numbers | The numbers in a text, whether written "400" or "four hundred". | small | added by the fixes |
-| half_cut | "Delete the last sentence" is a command, and then it goes together with the sentence before it, or it is said to the reader, and then both stay. | small | added by the fixes |
+| stem | "order", "orders" and "ordered" are the same word here, "Joanna" and "Joanne" are not. | small | added by the fixes |
+| compared_words | The words of a text in the form in which the dictation and the answer are compared. | small | added by the fixes |
+| weight | How much a word shows about where it comes from: little, much, or most for a number. | small | added by the fixes |
+| telling_words | The words and numbers that show which sentence they come from. | small | added by the fixes |
+| kind_of_remark | Is this about the words before it, so that a command reaches past it: "yes", "no" or "maybe"? | small | added by the fixes |
+| Unit | A sentence of the dictation, or the part of one that a command in it leaves. | small | added by the fixes |
+| align | Find out which units are in the answer: the choice that explains most of its words. | small | added by the fixes |
+| how_many | The numbers of sentences that a command can take back. | small | added by the fixes |
+| split_at_commands | The dictation as Units, and for each command (match, match with what follows "never mind", Unit, is it a request). | small | added by the fixes |
+| reached | The groups of units that a command after `stack` can take back when it takes `count` sentences. | small | added by the fixes |
+| can_be_the_answer | Do the commands in the dictation explain everything that is not in the answer, and did they take something along? | small | added by the fixes |
+| read_hex_file | One of the files in which Hex keeps its state, or {} when it is missing or odd, which Hex treats alike. | small | added by the fixes |
+| approval_is_missing | Does Hex wait until the person allows its config to run Open Mic? | small | added by the fixes |
+| watch_approval | Tell the person when Hex waits for their approval, and again as long as it does. | small | added by the fixes |
 
 ### `templates/hex.config.ts`
 

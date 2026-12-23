@@ -37,7 +37,7 @@ cd open-mic
 ./install.sh
 ```
 
-Then open Hex, go to the Output pane and approve the Open Mic config. Until you do, Hex pastes your words uncleaned. Hex asks because the config calls the local service and can start the local rules.
+Then open Hex, go to the Output pane and approve the Open Mic config. Until you do, Hex pastes your words uncleaned. Hex asks because the config calls the local service and can start the local rules. While Hex waits for your approval, Open Mic shows a notification, and again every hour.
 
 To test it, dictate these two sentences:
 - "Um, can you check the the logs please?" is cleaned by the local rules.

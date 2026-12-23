@@ -48,6 +48,8 @@ FOLDERS = ["~/.local/bin", "/opt/homebrew/bin", "/usr/local/bin"]  # if a comman
 CODEX_LOGIN = os.path.join(HOME, ".codex/auth.json")
 CODEX_DIR = os.path.join(HOME, "Library/Caches/open-mic/codex")  # Codex settings that only Open Mic uses
 HEX = os.environ.get("OPEN_MIC_HEX") or shutil.which("hex") or "/Applications/Hex.app/Contents/MacOS/hex"
+HEX_RUNS = ["/usr/bin/pgrep", "-x", "hex"]
+HEX_SUPPORT = os.path.join(HOME, "Library/Application Support/hex")  # where Hex keeps its state
 EXTRA_PATH = os.environ.get("OPEN_MIC_PATH") or ""
 NOTIFIER = os.environ.get("OPEN_MIC_NOTIFIER") or "/usr/bin/osascript"
 
@@ -69,6 +71,9 @@ PAUSE_S = 5                # after a second passing failure in a row, doubling u
 TROUBLE_S = 3 * 60         # after a passing failure, both models are asked at once for this long
 TELL_AFTER = 3             # failures in a row, before the person hears of a passing problem
 NOTICE_EVERY_S = 10 * 60   # at most one notification in this time
+
+APPROVAL_CHECK_S = 20       # look this often whether Hex waits for the person's approval
+APPROVAL_AGAIN_S = 60 * 60  # tell them again after this
 
 VOCABULARY_EVERY_S = 10 * 60
 VOCABULARY_RETRY_S = 15    # after a failure, doubling up to VOCABULARY_EVERY_S
@@ -853,30 +858,30 @@ def takes_everything_back(text):
     if not paused or said.endswith(":"):
         return False
     # A command takes back one sentence, not several.
-    before = [part for part in sentences(said) if not cleanup_rules.is_aside(part)]
+    before = [part for part in sentences(said) if not cleanup_rules.ONLY_LEAD_WORDS.fullmatch(part.strip(" .,!?…"))]
+    while before and cleanup_rules.is_aside(before[-1]):
+        before.pop()
     return len(before) <= (2 if command.group("two") else 1)
 
 
 ANY_CUT = re.compile("|".join(p.pattern.replace("(?i)", "") for p in (cleanup_rules.CUT_THE_LAST, cleanup_rules.UNDO_THAT))
                      + rf"|\b(?:never ?mind(?: that| the last)?|(?:{TAKE_BACK}|{MAY_ASK}) that)\b"
                      + r"(?:(?<= that) (?:sentence|line|part|bit|word|paragraph|thing|one|point|item)\b)?", re.I)
-SEVERAL = {"two": 2, "couple": 2, "three": 3, "few": 3}
+SEVERAL = {"two": 2, "couple": 2, "three": 3, "few": 3, "four": 4, "five": 5, "six": 6}
 # "Never mind the video and send it": the thing ends where the next clause starts.
 NEVER_MIND_THE = re.compile(r"(?i)never ?mind ((?!(?:that|this|it|(?:the )?last)\b)(?P<the>(?:the|about|my|your|our|his|her|their) )?"
                             r"(?:(?!\b(?:and|but|so|because|then|please|let's|i|we|you|he|she|it|they)\b)[^,.;:!?])*)")
 # "Never mind the second one": about something said before, in other words.
 POINTS_BACK = re.compile(r"(?i)\b(?:ones?|parts?|bits?|things?|sentences?|lines?|rest|others?)\b")
-# Words that do not show which sentence they come from: fillers, grammar, numbers (a model writes digits)
+# Words that do not show which sentence they come from: fillers, grammar, units
 # and what people say while they correct themselves ("On second thought", "Let me start over").
 NOT_TELLING = set("""
 no oh wait okay ok actually sorry yeah yes alright right well oops hmm um uh so and but then now just like really
 basically literally you know i mean hang on hold what the a an it is that to in at are was were be been he she we
 they them him her me my your his our their this these those of for with by from as if or not do does did will would
-can could have has had s t m re ll ve d there here
-one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen
-nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand first second third quarter half past
-percent dollars number point dollar cents euro euros pound pounds o clock kilo kilos kilogram kilograms degrees am pm
-let start over again think rephrase where saying thing thought changed mind wrong mistake don guess forget go
+can could have has had s t m re ll ve d there here number half past quarter some any
+percent bucks dollars point dollar cents euro euros pound pounds o clock kilo kilos kilogram kilograms degrees am pm
+let start over again think rephrase where saying thing thought changed mind wrong mistake guess forget go
 """.split())
 
 
@@ -893,137 +898,339 @@ def sentences(text):
     return [p for p in parts + [text[start:]] if p.strip()]
 
 
+VALUES = dict(cleanup_rules.NUMBERS, zero=0, noon=12, midnight=12, dozen=12)
+VALUES.update((word, 13 + i) for i, word in enumerate("thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()))
+VALUES.update((word, 20 + 10 * i) for i, word in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split()))
+VALUES.update({re.sub("y$", "ie", word) + "th": value for word, value in VALUES.items() if value > 3 and word not in ("noon", "dozen")},
+              first=1, second=2, third=3, fifth=5, eighth=8, ninth=9, twelfth=12)
+TIMES = {"hundred": 100, "thousand": 1000, "million": 1000000}
+HOURS = "|".join(list(cleanup_rules.NUMBERS) + [r"\d+"])
+A_NUMBER = "|".join(list(VALUES) + [r"\d+"])
+SAME_WORDS = ((r"(?<=\d)k\b", " thousand"), (r"\b(\d{1,3}) ?[-–] ?(\d{1,3})\b(?![-–]?\d)", r"\1 to \2"),
+              (r"\b(\d{4}) ?[-–] ?(\d{4})\b(?![-–]?\d)", r"\1 to \2"),  # but not "555-1234"
+              (rf"(?<=[a-z]) oh (?=(?:{A_NUMBER})\b)", " zero "),
+              (rf"\b(?:dollars?|euros?|pounds?|bucks) (?:and )?(?=(?:{A_NUMBER})\b)", ""),  # "twelve dollars and fifty cents"
+              (r"[’`]", "'"), (r"(?<=\d),(?=\d{3}\b)", ""), (r"(?<=\d):00\b", ""), (r"\bcannot\b", "can not"),
+              (r"\bcan't\b", "can not"), (r"\bwon't\b", "will not"), (r"n't\b", " not"), (r"\bdunno\b", "do not know"),
+              (r"\bgonna\b", "going to"), (r"\bwanna\b", "want to"), (r"\bgotta\b", "got to"),
+              (r"\bmake (?:it|that) (?=\w)", ""),  # "scratch that, make it sixty"
+              (rf"\bhalf past ({HOURS})\b", r"\1 thirty"), (rf"\b(?:a )?quarter past ({HOURS})\b", r"\1 fifteen"),
+              (r"\ba (?=hundred|thousand|million|dozen)", "one "), (r"\bone dozen\b", "dozen"),
+              (r"(?<=\d)(?:st|nd|rd|th)\b", ""))
+
+
+def stem(word):
+    """"order", "orders" and "ordered" are the same word here, "Joanna" and "Joanne" are not."""
+    return re.sub(r"(?:ing|ed|es|e|s|d)$", "", word) if len(word) > 4 else word
+
+
+def compared_words(text):
+    """The words of a text in the form in which the dictation and the answer are compared. Numbers are digits:
+    "four hundred" and "400" are the same, and so are "nineteen ninety eight" and "1998"."""
+    text = text.lower()
+    for pattern, replacement in SAME_WORDS:
+        text = re.sub(pattern, replacement, text)
+    text = re.sub(rf"\b(?:a )?quarter to ({HOURS})\b",
+                  lambda m: f"{int(VALUES.get(m.group(1)) or m.group(1)) - 1 or 12} forty five", text)
+    # total: the number so far, last: its last part, typed: its digits if it was written with digits, as in "20:05"
+    words, total, last, typed, digits = [], None, None, "", ""
+    for token in re.findall(r"\d+|[^\W\d_]+|[.,;!?](?=\s)", text) + [""]:
+        value = int(token[:15]) if token.isdigit() else VALUES.get(token)
+        if token in TIMES and total is not None:
+            total = total // 1000 * 1000 + total % 1000 * 100 if token == "hundred" else total * TIMES[token]
+            last, typed = TIMES[token], ""
+        elif value is not None and total is not None and 0 < value < 10 and last in range(20, 100, 10) and not token.isdigit():
+            total, last, typed = total + value, value, ""  # "twenty five"
+        elif value is not None and total is not None and last in TIMES.values() and value < last:
+            total, last, typed = total + value, value, ""  # "four hundred twenty"
+        elif not (token == "and" and last in TIMES.values()) and not (token == "point" and total is not None):
+            if total is not None:
+                digits += typed or str(total)
+            total = last = value
+            typed = token if token.isdigit() else ""
+            if value is None:
+                if digits:  # numbers in a row count as one, "three thirty" and "3:30"
+                    words.append(digits)
+                    digits = ""
+                if token.isalnum():
+                    words.append(stem(token))
+    return words
+
+
+SHORT_NOT_TELLING = {stem(word) for word in NOT_TELLING}
+
+
+def weight(word):
+    """How much a word shows about where it comes from: little, much, or most for a number."""
+    return 1 if word in SHORT_NOT_TELLING else 8 if word.isdigit() else 6
+
+
 def telling_words(text):
-    """The words that show which sentence they come from."""
-    text = re.sub(r"\bmake (?:it|that) (?=\d|(?:%s)\b)" % "|".join(VALUES), "", text.lower())  # "scratch that, make it sixty"
-    return set(re.findall(r"[^\W_]+", text)) - NOT_TELLING
+    """The words and numbers that show which sentence they come from."""
+    return {word for word in compared_words(text) if weight(word) > 1}
 
 
-# "Delete the last sentence, please.", "Delete the last sentence I just said."
-OF_THE_COMMAND = re.compile(r"(?i)^\W*(?:(?:that )?(?:i|you) (?:just |have )?(?:said|dictated|recorded|wrote|mentioned)\b\W*)?"
-                            r"(?:(?:please|thanks|thank you)\W*$)?")
+# What still belongs to the command: "please", "I just said", "because it's wrong", "the one about the lamp".
+OF_THE_COMMAND = re.compile(r"(?i)^[\s,]*(?:(?:that )?(?:i|you) (?:just |have )?(?:said|dictated|recorded|wrote|mentioned)\b[\s,]*)?"
+                            r"(?:from the record\b[\s,]*)?"
+                            r"(?:(?:because|since) (?:it|that)(?:'s| is| was| sounds?)(?: (?!and\b|but\b|so\b|then\b)[\w']+){1,4}(?=[.!?]|$))?"
+                            r"(?:(?:i mean )?the one (?:about|with|where|on)(?: (?!and\b|but\b|so\b|then\b)[\w']+){1,6}(?=[.!?]|$))?"
+                            r"(?:(?:please|thanks|thank you)(?: (?:very much|so much|a lot))?\s*(?:[.!?…]|$))?")
+# "Wrong month." and "Not Rome." after a sentence about Rome are about the words before them.
+SHORT_REMARK = re.compile(rf"(?i)(?:(?:{cleanup_rules.LEAD_WORDS})[\s,]+)*(?:(?:the )?wrong [\w'-]+|not (?P<not>[\w'-]+))")
+THAT_IS = re.compile(r"(?i)(?:(?:that|this)(?:'s| is| was| isn't| wasn't| sounds?| seems?| looks?| feels?| reads?| came out| doesn't| didn't)"
+                     r"|wrong|not (?:what|how|the|that|this|quite|really|right|true|it))\b(?:\W+\w+){0,9}$")  # "That's an old figure."
+# These may be: "Too formal.", "Bad idea.", "Not relevant."
+MAY_BE_A_REMARK = re.compile(rf"(?i)(?:(?:{cleanup_rules.LEAD_WORDS}|wow|hmm)[\s,]+)*(?:(?:too|not|bad|terrible)\b"
+                             r"(?: [\w']+){0,2}|(?:what (?:am|was|did) i|what an?|damn|nope|forget it|no,)(?: [\w']+){0,3}|no|what)")
+# "Let me start over." says nothing that shows what it is about, but "I can't do it." is part of the text.
+ABOUT_SPEAKING = re.compile(r"(?i)\b(?:let me|start|over|again|think|thought|rephrase|saying|say|said|mean|meant|changed|mind|wrong|"
+                            r"mistake|guess|forget|right)\b")
+# "Two, feed the dog.": the number is not part of the item.
+ITEM_NUMBER = re.compile(rf"(?i)\s*(?:(?:number )?(?:{A_NUMBER})[,.:)]|[-*•])\s+(?=\S)")
+CORRECTS = re.compile(r"(?i)\b(?:no|sorry|i mean|i meant|actually|wait|rather|correction|instead|make (?:it|that))\b")
 
 
-def is_no_sentence(part):
-    """"Oh, wait." or a remark on the words, which a command reaches past."""
-    return cleanup_rules.may_be_aside(part) or bool(cleanup_rules.ONLY_LEAD_WORDS.fullmatch(part.strip(" .,!?…")))
+def kind_of_remark(part, before, whole=True):
+    """Is this about the words before it, so that a command reaches past it: "yes", "no" or "maybe"?"""
+    said = part.strip(" .,!?…")
+    remark = SHORT_REMARK.fullmatch(said)
+    if (cleanup_rules.is_aside(part) or cleanup_rules.ONLY_LEAD_WORDS.fullmatch(said)
+            or remark and (not remark.group("not") or remark.group("not").lower() in re.findall(r"[\w'-]+", before.lower()))):
+        return "yes"
+    if not telling_words(part):
+        return "maybe" if not whole or any(p.match(said) for p in (THAT_IS, MAY_BE_A_REMARK)) or ABOUT_SPEAKING.search(part) else "no"
+    if (cleanup_rules.may_be_aside(part) and len(telling_words(part) - ABOUT_WORDS) < 2 or not part.rstrip().endswith("?")
+            and (THAT_IS.match(said) or MAY_BE_A_REMARK.fullmatch(said)) or not whole and len(telling_words(part)) < 2):
+        return "maybe"
+    return "no"
 
 
-def lost_sentence(final, ruled):
-    """Is a sentence gone that no cut command can mean? A command takes back
-    the clause before it in its own sentence, or else the sentence before."""
-    stays = []  # [sentence, its telling words] of all that has to stay
+ABOUT_WORDS = {stem(word) for word in cleanup_rules.REMARKS_ON_WORDS | {"sounds", "right", "said"}}
 
-    def keep(part):
-        stays.append([part, telling_words(part)])
 
-    def take_back(sentences_before):
-        while stays and sentences_before:  # further than "Oh, wait." and "That's not what I meant."
-            part, _ = stays.pop()
-            sentences_before -= not is_no_sentence(part)
+class Unit:
+    """A sentence of the dictation, or the part of one that a command in it leaves."""
 
-    after_a_cut = set()
-    for sentence in sentences(ruled):
-        cuts = list(ANY_CUT.finditer(sentence))
-        if not cuts:
-            keep(sentence)
+    def __init__(self, text, whole=True):
+        self.text, self.whole = text, whole
+        self.words = compared_words(ITEM_NUMBER.sub("", text, count=1) if ITEM_NUMBER.match(text) else text)
+        self.telling = [word for word in self.words if weight(word) > 1]
+        self.optional = not self.telling and bool(cleanup_rules.ONLY_LEAD_WORDS.fullmatch(text.strip(" .,!?…")) or cleanup_rules.is_aside(text)
+                                                  or not whole)
+        # Is it in the answer, more than half of it, with everything that it tells, and word for word?
+        self.kept = self.mostly = self.intact = self.verbatim = False
+        self.new = 0  # telling words in its place that nobody said
+        self.complete = False  # nothing of it is missing that a cleanup would leave
+
+
+def align(units, final):
+    """Find out which units are in the answer: the choice that explains most of its words."""
+    answer = compared_words(final)
+    places_of = {}
+    for j, word in enumerate(answer):
+        places_of.setdefault(word, []).append(j)
+    best, steps = [0] * (len(answer) + 1), []  # best[j]: the most that explains the first j words
+    for unit in units:
+        # A unit counts as kept when more than a quarter of it is there. Weights are times 4 for this.
+        rows = [[value - sum(map(weight, unit.words)) for value in best]]
+        for word in unit.words:
+            above, row = rows[-1], list(rows[-1])
+            for j in places_of.get(word, ()):  # rows never fall, so a better value only spreads to the right
+                value, k = above[j] + 4 * weight(word), j + 1
+                while k < len(row) and row[k] < value:
+                    row[k] = value
+                    k += 1
+            rows.append(row)
+        steps.append((best, rows))
+        best = [max(pair) for pair in zip(best, rows[-1])]
+    j, found = len(answer), {}
+    for unit, (before, rows) in zip(reversed(units), reversed(steps)):
+        if rows[-1][j] <= before[j]:
             continue
-        said_first = sentence[:cuts[0].start()]
-        named = NEVER_MIND_THE.match(sentence, cuts[-1].start())
-        gone = telling_words(named.group(1)) if named else set()
-        if named:
-            keep(said_first)
-        about = next((entry for entry in reversed(stays) if entry[1] & gone), None)
-        if named and not about and not named.group("the"):  # "Never mind, Tom knows", but "Never mind Rita"
-            stays.pop()
-            named = None
-        if about:  # "Never mind the video": the last sentence about it goes, or its part about the video
-            joined = re.search(r"(?i),|\b(?:and|or|because|since|while|when|if|so)\b", about[0].strip(" .,!?…"))
-            about[1] = about[1] - gone if joined else set()
-        elif named:
-            stays.pop()
-            if POINTS_BACK.search(named.group(1)):
-                take_back(1)
+        i, places = len(unit.words), {}
+        while i:
+            if rows[i][j] == rows[i - 1][j]:
+                i -= 1
+            elif rows[i][j] == rows[i][j - 1]:
+                j -= 1
             else:
-                keep(said_first)
-        elif len(telling_words(said_first)) < 2 or cleanup_rules.is_aside(said_first):
-            several = re.search(rf"(?i)\b(?:({'|'.join(SEVERAL)})|(\d+))\b", cuts[0].group())
-            take_back(1 if not several else int(several.group(2) or SEVERAL[(several.group(1) or "two").lower()]))
-        after_a_cut |= {len(stays), len(stays) + 1}
-        keep(OF_THE_COMMAND.sub("", sentence[named.end() if named else cuts[-1].end():]))
-    # What people say about their own words does not have to stay.
-    words = [set() if cleanup_rules.is_aside(part) or i in after_a_cut and cleanup_rules.may_be_aside(part) else telling
-             for i, (part, telling) in enumerate(stays)]
-    times = collections.Counter(word for telling in words for word in telling)
-    # A word that two sentences have in common does not show that both are there.
-    own = [{word for word in telling if times[word] == 1} for telling in words]
-    kept = telling_words(final)
-    return any(telling and not telling & kept for telling in own)
+                i, j = i - 1, j - 1
+                places[i] = j
+        found[unit] = places
+    # "Fifty euros for the table, scratch that, make it sixty.": the new value stands inside the first part.
+    free = collections.Counter(answer) - collections.Counter(answer[j] for places in found.values() for j in places.values())
+    for unit in units:
+        if unit not in found and unit.telling and not collections.Counter(unit.telling) - free:
+            free -= collections.Counter(unit.telling)
+            unit.kept = True
+    said = {word for unit in units for word in unit.words}
+    for unit in units:  # "I talked to Mike and Steve.": the words that both sentences have are there once
+        others = {word for other in units if other is not unit for word in other.telling}
+        unit.kept |= bool(set(unit.telling) - others) and set(unit.telling) <= set(answer)
+    kept = [unit for unit in units if found.get(unit)]
+    for number, unit in enumerate(kept):
+        places = found[unit]
+        start = max(found[kept[number - 1]].values()) + 1 if number else 0
+        end = min(found[kept[number + 1]].values()) if number + 1 < len(kept) else len(answer)
+        # Words that nobody said stand for some of its own, as in "5 km".
+        new = sum(weight(word) > 1 and word not in said for word in answer[start:end])
+        lost = sum(weight(word) > 1 and i not in places for i, word in enumerate(unit.words))
+        unit.kept = True
+        unit.mostly = 2 * sum(weight(unit.words[i]) for i in places) > sum(map(weight, unit.words))
+        unit.intact = unit.mostly and lost <= new
+        spots = sorted(places.values())
+        unit.verbatim = len(spots) == len(unit.words) and spots[-1] - spots[0] == len(spots) - 1
+        unit.new = new
+    for unit in units:
+        lost = set(unit.telling) - set(answer)
+        few = len(lost) <= unit.new + (len(set(unit.telling)) > 2) and (unit.new or not any(word.isdigit() and word != "1" for word in lost))
+        unit.complete = unit.kept and (few or bool(CORRECTS.search(unit.text)))
+
+
+def how_many(command):
+    """The numbers of sentences that a command can take back."""
+    several = re.search(rf"(?i)\b(?:({'|'.join(SEVERAL)})|(\d+)) (?:of )?(?:sentence|line|thing|one|point|item)", command)
+    if not several:
+        return (1,)
+    number = int(several.group(2) or SEVERAL[several.group(1).lower()])
+    return (2, 3, 4) if several.group().lower().startswith("few") else (number,)
+
+
+# "Delete the last sentence. And the one before that."
+ONE_MORE = re.compile(rf"(?i)[\s,]*(?:(?:and|also|plus|no|then|{TAKE_BACK}|{MAY_ASK}),? )*the (?:one|sentence|line|thing) before "
+                      r"(?:that|it|this)(?: one)?(?:,? (?:too|as well|also))?(?=[\s.,!?…]*$)")
+
+
+def split_at_commands(ruled):
+    """The dictation as Units, and for each command (match, match with what follows "never mind", Unit, is it a request)."""
+    parts, start = [], 0
+    for sentence in sentences(ruled):
+        start, at = ruled.index(sentence, start), 0
+        for cut in ANY_CUT.finditer(sentence):
+            if cut.start() < at:
+                continue
+            parts.append(Unit(sentence[at:cut.start()], whole=False))
+            named = NEVER_MIND_THE.match(sentence, cut.start())
+            if named and not named.group("the") and not any(
+                    isinstance(part, Unit) and set(part.telling) & telling_words(named.group(1)) for part in parts):
+                named = None  # "Never mind, Tom knows", but "Never mind Rita"
+            at = named.end() if named else cut.end()
+            at += OF_THE_COMMAND.match(sentence[at:]).end()
+            asked = LAST_PART.search(cut.group()) and cleanup_rules.is_said_to_the_reader(ruled, start + cut.start())
+            parts.append((cut, named, Unit(sentence[cut.start():at]), asked))
+        parts = [part for part in parts if not isinstance(part, Unit) or part.words]
+        one_more = ONE_MORE.match(sentence[at:]) if parts and isinstance(parts[-1], tuple) else None
+        rest = Unit(sentence[at:], whole=not at)
+        parts.append((one_more, None, rest, False) if one_more else rest)
+        start += len(sentence)
+    parts = [part for part in parts if not isinstance(part, Unit) or part.words]
+    # "Never mind. Scratch that." is one command.
+    return [part for part, following in zip(parts, parts[1:] + [None])
+            if isinstance(part, Unit) or part[0].group().lower() not in ("never mind", "nevermind") or not isinstance(following, tuple)]
+
+
+def reached(stack, count):
+    """The groups of units that a command after `stack` can take back when it takes `count` sentences."""
+    groups, group = [], []
+    for place in range(len(stack) - 1, -1, -1):
+        unit = stack[place]
+        group = group + [unit]
+        kind = kind_of_remark(unit.text, stack[place - 1].text if place else "", unit.whole)
+        if kind == "yes" and place:
+            continue
+        if kind == "maybe" and count == 1:
+            groups.append(group)
+            continue
+        count -= 1
+        if not count:
+            break
+    return groups + [group] if group else [[]]
+
+
+def can_be_the_answer(final, ruled):
+    """Do the commands in the dictation explain everything that is not in the answer, and did they take something along?
+
+    A command either stays as said, because it asks the reader, or it goes together with the words it takes back."""
+    parts = split_at_commands(ruled)
+    final = re.sub(r"(?m)^\s*(?:\d+[.)]|[-*•])\s+", "", final)
+    answer = compared_words(final)
+    said = sum(len((part if isinstance(part, Unit) else part[2]).words) for part in parts)
+    if said * len(answer) > MOST_COMPARED or len(parts) > MOST_PARTS:
+        return False
+    answer = set(answer)
+    align([part if isinstance(part, Unit) else part[2] for part in parts], final)
+    for place, part in enumerate(parts):  # what people say about their own words beside a command may go
+        if isinstance(part, Unit) and any(isinstance(other, tuple) for other in parts[max(0, place - 1):place + 2]):
+            after = place and isinstance(parts[place - 1], tuple)
+            part.optional |= (not part.telling and bool(ABOUT_SPEAKING.search(part.text)) or cleanup_rules.is_aside(part.text) or part.words == [stem("please")]
+                              or bool(after) and cleanup_rules.may_be_aside(part.text))
+    tried = [0]
+
+    def is_still_there(unit, whole, others):
+        if not unit.telling:
+            return unit.verbatim and (unit.whole or len(unit.words) > 1) and not cleanup_rules.ONLY_LEAD_WORDS.fullmatch(unit.text.strip(" .,!?…"))
+        own = set(unit.telling) - others  # only it has these words
+        return (unit.mostly if whole else unit.intact) or bool(own) and own <= answer
+
+    def explains(place, stack, gone=()):
+        tried[0] += 1
+        if tried[0] > MOST_TRIED:
+            return False
+        if place == len(parts):
+            others = {word for unit in stack for word in unit.telling}
+            return (all(unit.complete or unit.optional for unit in stack)
+                    and not any(is_still_there(unit, whole, others) for unit, whole in gone))
+        part = parts[place]
+        if isinstance(part, Unit):
+            return explains(place + 1, stack + [part], gone)
+        cut, named, command, asked = part
+        if command.intact or command.kept and LAST_PART.search(cut.group()):  # it may be there in other words
+            return explains(place + 1, stack, gone)
+        if asked:
+            return False
+        ways = []
+        if named:
+            thing = telling_words(named.group(1))
+            about = next((unit for unit in reversed(stack) if set(unit.telling) & thing), None)
+            if about:  # the last sentence about it goes, or its part about it
+                joined = re.search(r"(?i),|\b(?:and|or|because|since|while|when|if|so)\b", about.text.strip(" .,!?…"))
+                rest = set(about.telling) - thing
+                own = thing & set(about.telling) - {word for unit in parts if isinstance(unit, Unit) and unit is not about for word in unit.telling}
+                then = parts[place + 1].text if place + 1 < len(parts) and isinstance(parts[place + 1], Unit) else ""
+                if re.match(r"(?i)[\s,]*(?:it|that|this|he|she|they)\b", then):  # "Never mind the hotfix, it is already merged."
+                    own = set()
+                if about.intact or own and own <= answer or (joined or about.kept) and len(rest - answer) > about.new:
+                    return False
+                return explains(place + 1, [unit for unit in stack if unit is not about], gone)
+            if not POINTS_BACK.search(named.group(1)):
+                return explains(place + 1, stack, gone)
+            ways = reached(stack, 1)
+        else:
+            for count in how_many(cut.group()):
+                ways += reached(stack, count)
+        if place and isinstance(parts[place - 1], tuple) and cut.re is ANY_CUT and not (
+                LAST_PART.search(cut.group()) and LAST_PART.search(parts[place - 1][0].group())):  # "Scratch that. Scratch that." can be one command
+            ways.append([])
+        words = re.search(r"(?i)\b(\w+) words?$", cut.group())
+        if words:  # "remove the last two words": the rest of the sentence stays
+            few = 2 + SEVERAL.get(words.group(1).lower(), int(words.group(1)) if words.group(1).isdigit() else 1)
+            ways = [group for group in ways if all(unit.kept or len(unit.words) <= few for unit in group)]
+        if re.search(r"(?i)\b(?:item|thing|one|point|part|bit)s?$", cut.group()):
+            # "We need milk, eggs and bread. Remove the last item.": what stands before the bread stays.
+            ways = [group for group in ways if not any(
+                "," in unit.text and unit.kept and any(
+                    a not in answer and b in answer for a, b in zip(unit.telling, unit.telling[1:])) for unit in group)]
+        whole = bool(re.search(r"(?i)\b(?:sentence|line)s?$", cut.group()))  # nothing of it may stay
+        return any(explains(place + 1, stack[:len(stack) - len(group)], gone + tuple((unit, whole) for unit in group)) for group in ways)
+
+    return explains(0, [])
 
 
 LAST_PART = re.compile(rf"(?i)\b{cleanup_rules.LAST_PART}\b")
-VALUES = dict(cleanup_rules.NUMBERS)
-VALUES.update((word, 13 + i) for i, word in enumerate("thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()))
-VALUES.update((word, 20 + 10 * i) for i, word in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split()))
-TIMES = {"hundred": 100, "thousand": 1000}
-
-
-def numbers(text):
-    """The numbers in a text, whether written "400" or "four hundred"."""
-    found, total, last = set(), None, None  # total: the number so far, last: its last part
-    text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", text.lower())
-    for token in re.findall(r"\d+|[^\W\d_]+", text) + [""]:
-        value = int(token) if token.isdigit() else VALUES.get(token)
-        if token in TIMES and total is not None:
-            total = total // 1000 * 1000 + total % 1000 * TIMES[token] if token == "hundred" else total * 1000
-            last = TIMES[token]
-        elif value is not None and total is not None and value < last and last in range(20, 100, 10) and value < 10:
-            total, last = total + value, value  # "twenty five"
-        elif value is not None and total is not None and last in TIMES.values() and value < last:
-            total, last = total + value, value  # "four hundred twenty"
-        elif not (token == "and" and last in TIMES.values()):
-            if total is not None:
-                found.add(total)
-            total = last = value
-    return found
-
-
-def half_cut(final, ruled):
-    """"Delete the last sentence" is a command, and then it goes together with the sentence before it,
-    or it is said to the reader, and then both stay. Is only one of the two gone, or a request to the reader?"""
-    commands = list(cleanup_rules.CUT_THE_LAST.finditer(ruled))
-    if len(commands) != 1:
-        return False
-    command = commands[0]
-    verb = command.group()[:LAST_PART.search(command.group()).start()].strip()
-    request = re.compile(rf"(?i)\b{re.escape(verb)} (?:it|that|this|the|my)\b")
-    # Said in other words it is still there: "Delete the last line, no, the last paragraph."
-    stays = any(0 < len(p.findall(ruled)) <= len(p.findall(final)) for p in (LAST_PART, request))
-    if not stays and cleanup_rules.is_said_to_the_reader(ruled, command.start()):
-        return True
-    before = sentences(ruled[:command.start()])
-    after = telling_words(ruled[command.end():])
-    kept = telling_words(final)
-    targets = []  # the words of the sentence before, and of the one before that when the first may be a remark
-    while before:
-        target = before.pop()
-        own = telling_words(target) - telling_words(" ".join(before)) - after
-        if own:
-            targets.append((target, own))
-        elif not stays and cleanup_rules.may_be_aside(target) and not cleanup_rules.is_aside(target):
-            # "I'm really sorry." may be the sentence that was meant
-            if " ".join(re.findall(r"\w+", target.lower())) not in " ".join(re.findall(r"\w+", final.lower())):
-                return False
-        if not is_no_sentence(target):
-            break
-    if stays:
-        return any(not own & kept for _, own in targets)
-    # One sentence less than without the command: it was put into another one, as in "at three", "It's at three thirty".
-    without = sentences(ruled[:command.start()] + ruled[command.end():])
-    if len(sentences(final)) < len([part for part in without if telling_words(part) or numbers(part)]):
-        return False
-    # "I'll come at five with Anna. Remove the last bit.": a part of the sentence may stay, or get another number.
-    return bool(targets) and all(own <= kept and numbers(target) <= numbers(final) for target, own in targets)
+MOST_COMPARED = 400000  # words of the dictation times words of the answer, about 0.1 s
+MOST_PARTS = 400
+MOST_TRIED = 5000
 
 
 def check_answer(answer, text, ruled, flags):
@@ -1046,10 +1253,8 @@ def check_answer(answer, text, ruled, flags):
         words = len(ruled.split())
         if words >= 12 and len(final.split()) * 3 < words:
             raise ModelError("unusable", "most of the dictation is missing")
-    elif lost_sentence(final, ruled):
-        raise ModelError("unusable", "a sentence is missing that was not cut")
-    if half_cut(final, ruled):
-        raise ModelError("unusable", "a request is gone, or only the command, or only the sentence before it")
+    if ("ambiguous-cut" in flags or cleanup_rules.CUT_THE_LAST.search(ruled)) and not can_be_the_answer(final, ruled):
+        raise ModelError("unusable", "the commands do not explain what is missing, or what they take back is still there")
     if not re.search("[‘’“”]", text):  # models like curly quotes, code and commands do not
         final = re.sub("[‘’]", "'", re.sub("[“”]", '"', final))
     return final
@@ -1156,6 +1361,56 @@ def refresh_vocabulary():
             wait, retry = retry, min(retry * 2, VOCABULARY_EVERY_S)
             log(f"vocabulary not loaded: {e}. Next try in {wait} s")
         time.sleep(wait)
+
+
+def read_hex_file(name):
+    """One of the files in which Hex keeps its state, or {} when it is missing or odd, which Hex treats alike."""
+    try:
+        with open(os.path.join(HEX_SUPPORT, name)) as f:
+            content = json.load(f)
+    except (FileNotFoundError, ValueError):
+        return {}
+    return content if isinstance(content, dict) else {}
+
+
+def approval_is_missing():
+    """Does Hex wait until the person allows its config to run Open Mic? It then pastes the words uncleaned
+    and says so only in its own window. None when its files do not tell, as while it is closed or starts."""
+    status = read_hex_file("personal-commands.json")
+    permissions, loaded = status.get("permissions"), status.get("transformations")
+    if (status.get("hostState") != "active" or not isinstance(permissions, dict) or not permissions.get("hash")
+            or not isinstance(loaded, list)):
+        return None
+    if not any(isinstance(entry, dict) and entry.get("id") == "open-mic" for entry in loaded):
+        return None
+    if '"open-mic"' not in json.dumps(read_hex_file("settings.json").get("dictation_processing")):
+        return None  # Open Mic is switched off in Hex
+    if read_hex_file("transform-trust.json").get("approved") == permissions["hash"]:
+        return False
+    # After a crash of Hex its file still says "active".
+    return True if subprocess.run(HEX_RUNS, stdout=subprocess.DEVNULL, timeout=10).returncode == 0 else None
+
+
+def watch_approval():
+    """Tell the person when Hex waits for their approval, and again as long as it does."""
+    told = last_error = None  # told: when, or None while nothing is missing
+    while True:
+        try:
+            missing = approval_is_missing()
+            if missing is False and told is not None:
+                log("the Hex config is approved")
+                told = None
+            elif missing and (told is None or now() - told >= APPROVAL_AGAIN_S):
+                log("the Hex config waits for approval, dictations are not cleaned")
+                notify("Hex waits for your approval and pastes your words uncleaned. "
+                       "Open Hex, choose Output, and allow the config.")
+                told = now()
+            last_error = None
+        except Exception as e:
+            if last_error != describe(e):  # once, not every round
+                last_error = describe(e)
+                log("cannot check the approval:", last_error)
+        time.sleep(APPROVAL_CHECK_S)
 
 
 def limit_log():
@@ -1266,6 +1521,7 @@ def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     in_background(keep_fresh)
     in_background(refresh_vocabulary)
+    in_background(watch_approval)
     try:
         server.serve_forever()
     except (KeyboardInterrupt, SystemExit):

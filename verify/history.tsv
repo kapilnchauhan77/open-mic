@@ -43,3 +43,8 @@ ts	id	event	commit	hash	note	result
 2026-12-23T08:37:37Z	service-contract	run	a964a32	9387de082c538c45	exit 0, 237.5 s	holds
 2026-12-23T08:41:44Z	rules-safe	sync	a964a32	a8749d61474260f1	Delete the last sentence goes to a model; clock times before OK and the comma after how are you are kept. 98 tests pass.	holds
 2026-12-23T08:41:46Z	service-contract	sync	a964a32	9387de082c538c45	The answer check knows commands with remarks in the same sentence and make it plus a value. 112 tests pass.	holds
+2026-12-23T09:39:44Z	rules-safe	run	620cae2	76754f8a0e6b7862	exit 0, 2.1 s	holds
+2026-12-23T09:40:01Z	service-contract	run	620cae2	027c65a2ef3571b4	exit 0, 220.2 s	holds
+2026-12-23T10:00:02Z	service-contract	run	620cae2	4b3d2a54e380ddeb	exit 0, 206.2 s	holds
+2026-12-23T10:03:29Z	rules-safe	sync	620cae2	76754f8a0e6b7862	Remarks before a command are judged with what follows it. 297 tests pass.	holds
+2026-12-23T10:03:30Z	service-contract	sync	620cae2	4b3d2a54e380ddeb	The check of the answer compares every sentence with the dictation. tests/test_commands.py, 16 of 16 planted breaks caught, approval notice.	holds

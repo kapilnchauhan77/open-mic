@@ -23,6 +23,54 @@ def rules(raw):
         return clean(raw)
 
 
+class RemarksAndCommands(unittest.TestCase):
+    def test_a_remark_before_a_command_is_not_taken_for_the_sentence(self):
+        for remark in ("Oh shoot,", "Oh crap,", "Damn it,", "Oh my god,", "Oh man,", "One second,", "Let me see,", "Sorry about that,",
+                       "My apologies,", "Oh shoot.", "The date is wrong.", "These numbers are wrong.", "Too formal.",
+                       "I don't like that.", "I mixed up the days.", "I misread that.", "Let me check.", "Give me a second.",
+                       "No it isn't.", "It's not Monday.", "Terrible sentence.", "That's an old figure."):
+            text, flags = rules(f"The office is closed. The kickoff is on Monday. {remark} Scratch that. "
+                                "We will have lunch at the new place.".replace(", Scratch", ", scratch"))
+            self.assertEqual(flags, ["ambiguous-cut"], remark)
+            self.assertIn("kickoff", text)
+
+    def test_what_follows_a_command_shows_which_sentence_was_meant(self):
+        for remark in ("Change of plans, scratch that.", "My fault, scratch that.", "Stop it. Scratch that.", "They moved it. Scratch that.",
+                       "I need to double check that. Scratch that.", "Let me check the calendar real quick. Scratch that.",
+                       "Tom just told me it moved. Scratch that.", "The date is old. Scratch that."):
+            self.assertEqual(rules(f"The launch is in March. {remark} The launch is in April this year.")[1], ["ambiguous-cut"], remark)
+        for said, expected in (
+                ("The report is ready for review. We should hire two people. Scratch that. We should hire three people this year.",
+                 "The report is ready for review. We should hire three people this year."),
+                ("The report is ready for review. The dog barked. Scratch that. Email the client.",
+                 "The report is ready for review. Email the client.")):
+            self.assertEqual(rules(said), (expected, []))
+
+    def test_a_hesitation_inside_a_command_leaves_no_comma(self):
+        for said, command in (("Scratch the last, uh, sentence.", "Scratch the last sentence."), ("Erase, um, that.", "Erase that."),
+                              ("Take, um, that back.", "Take that back."), ("Delete, um, my last sentence.", "Delete my last sentence."),
+                              ("Delete the last five sentences.", "Delete the last five sentences.")):
+            self.assertEqual(rules(f"The office is closed. {said} We will have lunch at the new place."),
+                             (f"The office is closed. {command} We will have lunch at the new place.", ["ambiguous-cut"]))
+
+    def test_clear_sentences_are_not_sent_to_a_model(self):
+        for said, expected in (
+                ("Why is it, um, not working?", "Why is it not working?"),
+                ("Please remove, um, the last slide.", "Please remove the last slide."),
+                ("How are you, um, doing today", "How are you doing today."),
+                ("Where are you, um, going this weekend.", "Where are you going this weekend."),
+                ("It's not, um, just the money.", "It's not just the money."),
+                ("I called Tom comma and he said yes.", "I called Tom, and he said yes."),
+                ("The call is on Friday and is at 3 p.m. Okay, talk soon.", "The call is on Friday and is at 3 p.m. Okay, talk soon."),
+                ("I paid the return, new line, number three is next.", "I paid the return,\nNumber three is next.")):
+            self.assertEqual(rules(said), (expected, []))
+        self.assertEqual(rules("The number is not, um, just a second, it is 42."),
+                         ("The number is not, just a second, it is 42.", ["hesitation"]))
+        self.assertEqual(rules("I pressed Alt comma and it opened the menu.")[1], ["spoken-punctuation"])
+        self.assertEqual(rules("How are you, um, checking in about the invoice."),
+                         ("How are you, checking in about the invoice.", ["hesitation"]))
+
+
 class RulesOnly(unittest.TestCase):
     """Dictations the rules must fully handle, with the exact expected text."""
 

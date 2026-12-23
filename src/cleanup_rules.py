@@ -292,7 +292,7 @@ OPENING_PHRASE = re.compile(r"(?i)(?:by the way|from now on|in the meantime|to b
 TIME_TO_END = re.compile(r"(?i)[ ,]*(?:yesterday|today|tomorrow|tonight|now|again|(?:last|next|this) \w+)\s*(?:[.!?]|$)")
 WITH_AN_OBJECT = re.compile(r"[ ,]*\w+ (?:[A-Z]|(?:the|a|an|my|our|your|me|him|her|them|us|it|this)\b)")
 CUT_VERBS = r"cut|scratch|delete|strike|remove|forget"
-LAST_PART = (r"(?:(?:the|that|my) )?(?:last|previous) (?:(?:two|three|few|couple of|\d{1,2}) )?"
+LAST_PART = (r"(?:(?:the|that|my) )?(?:last|previous) (?:(?:two|three|four|five|six|few|couple of|\d{1,2}) )?"
              r"(?:sentence|line|part|bit|word|paragraph|thing|one|point|item)s?")
 PREPOSITIONS = {"to", "in", "on", "for", "with", "by"}
 MORE_PREPOSITIONS = PREPOSITIONS | {"at", "from", "of", "into", "onto", "over", "about", "as", "through", "before",
@@ -306,8 +306,10 @@ def _filler_gap(before, after):
     """What stays where a filler between commas goes: "" (nothing), "," or None
     when only the meaning can tell."""
     word, following = _prev_token(before), _next_word(after)
-    if re.search(rf"(?i)\b(?:{CUT_VERBS}|scrap|undo|ignore|disregard)$", word) and re.match(
-            r"(?i)[ ,]*(?:that|the last)\b", after):
+    said = before[-60:].rstrip(" ,")
+    if re.fullmatch(rf"(?i){CUT_VERBS}|scrap|undo|ignore|disregard", word) and re.match(r"(?i)[ ,]*(?:that|the last)\b", after) or any(
+            m.start() < len(said) < m.end() for command in (CUT_COMMAND, CUT_THE_LAST, UNDO_THAT)
+            for m in command.finditer(f"{said} {after[:60].lstrip(' ,')}")):
         return ""  # "scratch, uh, that" is still the command
     if not re.search(r"[\w'][ ,]*$", before[-60:]):
         return ","
@@ -375,6 +377,11 @@ def _gap_after_a_question(clause, after):
         return None
     if _prev_word(clause) in ("that", "this", "these", "those"):  # "Where is that, um, file?"
         return None if following in DETERMINERS | {"a", "an"} or _starts_with_a_name(after) else ""
+    asked = re.match(r"[^.!?\n]*\?", after)
+    if following == "not":  # "Why is it, um, not working?"
+        return "" if asked else None
+    if following in ("checking", "calling", "writing", "reaching", "following", "wondering", "texting", "asking") and not asked:
+        return None  # "How are you, um, checking in about the invoice."
     # "How are you, um, feeling?", but "How are you, um, good to see you."
     return "" if not second or following in ("still", "all", "both", "right", "free", "ready", "available", "busy", "able", "sure", "now") or re.search(r"[^e](?:ing|ed)$", following) else None
 
@@ -445,6 +452,9 @@ def _gap_after_helper(word, said, ahead, after):
     # "I can't, um, kids are asleep", "I can't, um, tomorrow we leave".
     if following in ("please", "let's", "sorry", "thanks", "thank"):
         return ","
+    if be and (following in ("too", "still") or following in ("just", "only") and second in DETERMINERS | {"a", "an"}
+               and not re.match(r"[ ,]*just an? (?:second|sec|moment|minute)\b", after)):
+        return ""  # "It's not, um, just the money."
     if negated and following in ("too", "still", "just", "only"):  # "I wouldn't, um, too risky", "I can't, um, just send it"
         return None
     if following == "maybe":
@@ -789,7 +799,7 @@ LEAD_BEFORE_COMMAND = re.compile(rf"(?i)(?:^|(?<=[\s,])){LEAD_WORDS},?\s+$")
 ONLY_LEAD_WORDS = re.compile(rf"(?i)(?:\b(?:{LEAD_WORDS}|so|and|but|yes|hi|hey|hello|dear|thanks|first|second|third|"
                              r"also|then|now|great|right)\b[\s,]*)+")
 # "The launch is in March. That's wrong, scratch that.": the sentence before this one is meant.
-ASIDE = re.compile(r"(?i)(?:\b(?:" + LEAD_WORDS + r"|hmm|so|and|but|on second thoughts?|i changed my mind|my bad|"
+ASIDE = re.compile(r"(?i)(?:\b(?:" + LEAD_WORDS + r"|hmm|so|and|but|on second thoughts?|i changed my mind|change of plans?|my (?:bad|fault|god)|"
                    r"i messed (?:that )?up|i take that back|try again|one more time|new sentence|let's see|where was i|"
                    r"let me (?:start over|start again|think|try again|put (?:it|that) differently)|let's|"
                    r"not (?:quite )?(?:right|true|correct))\b[\s,]*)+")
@@ -835,6 +845,27 @@ def _is_remark_or_unclear(sentence):
     words = set(re.findall(r"[^\W_]+", sentence.lower()))
     return (may_be_aside(sentence) or bool(words & REMARKS_ON_WORDS) and words <= REMARK_WORDS | REMARKS_ON_WORDS
             or len(words) <= 9 and bool(re.match(r"(?i)\W*(?:that|this|wrong|not)\b", sentence)))
+
+
+def _topics(sentence):
+    """The words that show what a sentence is about."""
+    return {word for word in re.findall(r"[^\W\d_]{3,}", sentence.lower())
+            } - REMARK_WORDS - REMARKS_ON_WORDS - DETERMINERS - AUXILIARIES - MORE_PREPOSITIONS - SUBJECTS
+
+
+def _may_be_a_remark(sentence, before, after):
+    """Can the sentence before a command be about the one before it: "Too formal.", "Oh shoot", "I misread that."?
+    What follows a command often says the same thing again, and so shows which sentence was meant."""
+    words = [word.lower() for word in re.findall(r"[\w']+", sentence)]
+    if len(words) < 6 and set(words) & (REMARKS_ON_WORDS | {"off", "outdated", "old", "apologies"}):
+        return True  # "The date is wrong."
+    again = _topics(re.split(r"[.!?](?:\s|$)", after.strip())[0])
+    if again & _topics(sentence):
+        return False
+    if again & _topics(before[_last_sentence(before) or 0:]):
+        return True
+    return len(words) < 6 and (words[0] not in IMPERATIVES | ARTICLES | POSSESSIVES | {"he", "she", "they"}
+                               or bool({"it", "that", "this"} & set(words)))
 
 
 REQUEST_BEFORE = {"please", "you", "to", "don't", "didn't", "never", "will", "should", "must",
@@ -1026,7 +1057,8 @@ def _apply_cuts(text):
         if start is None:
             return original, False
         deleted = before[start:].strip(" .!?")
-        if (SEVERAL_CLAUSES.search(deleted) or len(deleted.split()) < 2
+        if (SEVERAL_CLAUSES.search(deleted) or len(deleted.split()) < 2 or before[:start].strip()
+                and _may_be_a_remark(deleted, before[:start], after)
                 or ONLY_LEAD_WORDS.fullmatch(deleted) or _is_remark_or_unclear(deleted)):
             return original, False
         kept = before[:start]
@@ -1044,7 +1076,8 @@ LIST_CHARACTER = CHARACTER[:-3] + r"|whitespace|return|carriage return|letter|di
 IN_A_LIST = re.compile(rf"(?i),? (?:or|and) (?:(?:an?|the|any) )?[\"']?{CHARACTER}\b|"
                        rf", {LIST_CHARACTER}, (?:(?:or|and) )?{LIST_CHARACTER}\b")
 # But "phone number, new line, number of guests" is a list of its own.
-MORE_IN_A_LIST = re.compile(rf"(?i),? (?:(?:or|and) )?(?:(?:an?|the|any) )?{LIST_CHARACTER}\b(?! (?:of|from|for|to)\b)")
+MORE_IN_A_LIST = re.compile(rf"(?i),? (?:(?:or|and) )?(?:(?:an?|the|any) )?{LIST_CHARACTER}\b"
+                             rf"(?! (?:of|from|for|to|{'|'.join(NUMBERS)}|\d+)\b)")
 LIST_GOES_ON = re.compile(rf"(?i)\.?\s*$|, (?:etc|as well as|but not|or|and|(?:an? )?{CHARACTER})\b(?! (?:then|please)\b)(?: ([\w']+))?")
 
 
@@ -1086,7 +1119,7 @@ MARK_ADJECTIVES = {
 MARK_VERBS = {
     "add", "adds", "added", "use", "uses", "used", "using", "insert", "press", "hit", "type", "types", "typed", "put",
     "place", "remove", "removed", "delete", "replace", "need", "needs", "want", "wants", "find", "see", "called", "say",
-    "says", "said", "write", "command", "control", "cmd", "ctrl", "shift", "option", "word", "character", "symbol",
+    "says", "said", "write", "command", "control", "cmd", "ctrl", "shift", "option", "alt", "tab", "enter", "escape", "word", "character", "symbol",
     "key", "of", "with", "by", "on", "to", "for", "from", "after", "before", "between", "without", "or", "and",
     "as", "is", "are", "was", "has", "like", "than", "via", "into", "per", "include", "includes", "contains",
     "be", "been", "have", "had", "forgot", "forget", "forgets", "require", "requires", "expect", "expects", "allow",
@@ -1151,7 +1184,7 @@ def _ends_a_clause(clause):
     words = ["", ""] + [w.lower() for w in re.findall(r"[\w']+", clause)]
     return words[-1] in NO_OBJECT | {"home", "there", "here", "again", "soon", "later", "already", "done", "day", "night",
                                        "week", "morning", "today", "tonight", "yesterday", "tomorrow"} or words[-2] in ARTICLES | POSSESSIVES or bool(
-        re.fullmatch(r"(?:is|are|was|were)(?:n't)?|been|\w+'(?:m|s|re)", words[-2]))
+        re.search(r"[a-z,] [A-Z][a-z]+$", clause) or re.fullmatch(r"(?:is|are|was|were)(?:n't)?|been|\w+'(?:m|s|re)", words[-2]))
 
 
 def _is_mark(symbol, before, after, dictated=False):
@@ -1268,6 +1301,10 @@ PLACE_TIME = re.compile(r"\s+(?:[A-Z][\w']*\s+){1,3}time\b(?! (?:is|was|will)\b)
 def _time_ends_sentence(clause, after):
     """A capital follows "3 p.m.": is the last dot a full stop too? "yes", "no" or "maybe"."""
     word = re.match(r"\s+([\w']+)", after).group(1)
+    # "The call is on Friday and is at 3 p.m. Okay, talk soon." reads right with "p.m."
+    if word.lower() in ("ok", "okay") and not re.match(r"\s+\w+\?", after) and re.search(
+            r"(?i)[^,] (?:and|so|but|then) (?:is|are|would|will|does)\b", clause):
+        return "maybe"
     # "Is 3 p.m. OK?", but "Can do 3 p.m. Okay, see you then."
     if re.match(r"(?i)\s+(?:ok|okay)\b(?:\W*$|\s*\?| (?:with|for|or|to)\b)", after) and re.search(
             r"(?i)(?:^|, |\b(?:and|so|but|then) )\W*(?:is|are|would|will|does|how about)\b", clause):
@@ -1739,7 +1776,9 @@ A_TEXT = re.compile(
     r"(?i)\b(?:documents?|docs?|files?|readme|texts?|e-?mails?|mails?|messages?|letters?|notes?|reports?|essays?|articles?|"
     r"posts?|blogs?|drafts?|pages?|paragraphs?|sections?|chapters?|intro|introduction|conclusion|summary|headings?|"
     r"headlines?|titles?|captions?|footers?|headers?|descriptions?|comments?|poems?|songs?|lyrics|verses?|speech(?:es)?|"
-    r"scripts?|slides?|decks?|presentations?|contracts?|agreements?|clauses?|proposals?|specs?|code|functions?|methods?|"
+    r"scripts?|slides?|decks?|presentations?|contracts?|agreements?|clauses?|proposals?|specs?|"
+    r"(?<!door )(?<!zip )(?<!area )(?<!post )(?<!postal )(?<!access )(?<!entry )(?<!gate )(?<!pin )(?<!dress )(?<!booking )"
+    r"(?<!discount )(?<!promo )code|functions?|methods?|"
     r"config|configuration|csv|json|yaml|html|css|columns?|spreadsheets?|query|queries|sql|commits?|prs?|pull requests?|"
     r"changelog|copy|transcripts?|prompts?|templates?|quotes?|bio|resume|cv|wiki|sentences?|wording|bullets?|logs?|"
     r"menu|agenda|recipe|invoice|list|newsletters?|press release|memos?|abstract|tweets?|story|stories|dialogue|chorus|"
@@ -1757,7 +1796,8 @@ def is_said_to_the_reader(text, start):
         return True
     while lead:
         begins = _last_sentence(lead) or 0
-        if not is_aside(lead[begins:]) and not ONLY_LEAD_WORDS.fullmatch(lead[begins:].strip(" .,!?")):
+        said = lead[begins:].strip(" .,!?")
+        if not is_aside(said) and not ONLY_LEAD_WORDS.fullmatch(said) and not CUT_THE_LAST.fullmatch(said):
             return bool(A_TEXT.search(SENDS.sub("", lead[begins:])))
         lead = lead[:begins].rstrip()
     return False
