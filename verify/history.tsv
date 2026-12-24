@@ -60,3 +60,5 @@ ts	id	event	commit	hash	note	result
 2026-12-23T20:24:43Z	service-contract	sync	c09e5d0	d2f557afc9fc7cc8	Five more wrong corrections are refused and an idle worker is replaced only while the other is ready. All 304 tests pass on Apple silicon and on Intel.	holds
 2026-12-23T22:18:08Z	service-contract	run	5e0c7c8	cf8c6952290df882	exit 0, 274.8 s	holds
 2026-12-23T22:22:51Z	service-contract	sync	5e0c7c8	cf8c6952290df882	The pool looks again who is ready when a replacement has started. All 308 tests pass on Apple silicon and on Intel.	holds
+2026-12-24T05:42:31Z	service-contract	run	9df4ae1	922614aacdd87ef9	exit 0, 393.6 s	holds
+2026-12-24T05:49:14Z	service-contract	sync	9df4ae1	922614aacdd87ef9	Corrections after a sentence with not, and the least ready worker goes when three meet. All 309 tests pass on Apple silicon and on Intel.	holds
