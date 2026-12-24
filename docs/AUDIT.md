@@ -15,7 +15,7 @@ An audit of every file in this repository, made on 20 to 24 December 2026 on an 
 2. A second review of the rewritten version.
 3. A third review of the fixes, each by an agent that had not written them.
 4. A release check by three agents that had not seen the earlier work, a review of the service by a model of another maker, a check of those fixes by two more agents, and a comparison with the published version by two others. Several more rounds followed on the check of the models' answers. Below, each round has its own letters.
-5. 308 automated tests. They use stand-ins for Hex, launchd, Claude and Codex.
+5. 309 automated tests. They use stand-ins for Hex, launchd, Claude and Codex.
 6. Dictations sent to the real Claude and the real Codex.
 7. A script compared every function in the Python files and the shell scripts with the table at the end of this document. All of them are in it.
 
@@ -77,7 +77,7 @@ A dictation in the first second after the service starts got the text of the rul
 - If Claude fails late, Codex has only about 0.7 seconds left, and it usually needs 0.9. You then get the text of the rules. Asking Codex earlier would send more dictations to OpenAI.
 - "Delete the last sentence" always needs a model. In a test with 54 such commands, Claude carried out 46 and Codex 43. The others were pasted as said, and no other sentence was lost. In a later test with 49 hard dictations, Claude made 13 mistakes. The check refused all of them, and one correct answer too, which it now accepts.
 - Hex pastes the words uncleaned until a new or changed config is approved in its Output pane, and only a notification tells you.
-- The check of the answers can't find every mistake. The tests hold 1,756 right and wrong answers to spoken commands and corrections, and it judges all of them correctly, but people speak in more ways than that.
+- The check of the answers can't find every mistake. The tests hold 1,765 right and wrong answers to spoken commands and corrections, and it judges all of them correctly, but people speak in more ways than that.
 - After three uncertain dictations in quick succession, the next one may wait for a new Claude or go to Codex.
 - The first dictation after a long sleep or right after login may get only the rules.
 - The rules can't notice a misheard word that is itself a real word, and they don't fix grammar.
@@ -428,7 +428,9 @@ Three agents who had not seen the earlier work checked the finished version, and
 | L-V4 | medium | The first version of the fixes for L-V1 refused natural right answers, such as after "not Monday, but Tuesday" or "no wait, Carla and I", and missed two variants of the same mistakes | Found by a comparison with the version before and by a review by another maker's model. The checks are narrower, and all these sentences are in the tests. | fixed |
 | L-V5 | medium | Every 45 minutes the two waiting Claudes are replaced, the second one 5 s after the first. On an overloaded Mac the first new one was not ready by then, so for a few seconds none was, and a dictation got only the text of the rules | A waiting Claude or Codex is replaced only while the other one is ready. Found by the full test run on an Apple silicon Mac with a load average of about 200. | fixed |
 | L-V6 | medium | A dictation that came while a waiting Claude was being replaced could take the ready one, and the old but ready one was then stopped, so only the new one was left, still starting. A Claude handed back during a start could also leave three waiting | When the new one has started, the pool looks again who is ready and how many are there. Found by an independent review. | fixed |
-| L-V7 | medium | A correction after a sentence that itself contains "not": for "Do not buy red paint, sorry, not red, but blue" the check accepts "Do not buy red paint, but blue", and it refuses right answers such as "Do not call Ben". The check of long corrections also takes up to 40% longer | Not fixed yet. Found by the last independent review of the fixes for L-V1. | open |
+| L-V7 | medium | A correction after a sentence that itself contains "not": for "Do not buy red paint, sorry, not red, but blue" the check accepted "Do not buy red paint, but blue", and it refused right answers such as "Do not call Ben" | What is denied is compared with the sentence before, whether that one has a "not" or not. | fixed |
+| L-V9 | low | A worker that expired while another one started still took up a place, and of three waiting ones the newest was stopped even if only that one was ready | Expired ones are removed first, then the least ready one goes. Found by the last independent review. | fixed |
+| L-V10 | low | Two right answers are refused, so the spoken correction stays in the text: "The bag is scarlet, sorry, not red, but blue" and "soup and chicken on rice, no, rice noodles" without the chicken | Left as it is. In the first, what is denied was never said. The second can be meant both ways. | accepted |
 | L-V8 | low | If the service is down, the rules start in a new process, which takes about 0.7 s and has a limit of 3 s. On a Mac with a load above 100 they probably missed it once in the tests | Then Hex pastes the words as transcribed, so nothing is lost. A longer limit would only delay the text. | accepted |
 | L-V2 | low | Three mistakes in the same test are still accepted, such as "apples and pears and things, no, red plums" becoming only "red plums" | The dictation can be meant both ways, so a check can't tell. | accepted |
 | L-V3 | low | 20 small functions, most of them inside other functions, had no row in the table below | Added. A script compared every function in the code with the table. | fixed |

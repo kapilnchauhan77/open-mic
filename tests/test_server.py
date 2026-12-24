@@ -1531,9 +1531,24 @@ class PoolRaces(unittest.TestCase):
         def expire():
             for worker in self.pool.idle:
                 worker.old = self.service.MAX_AGE_S + 1
-        self.during_a_refresh(expire)
-        self.assertFalse(self.workers[-1].stopped)
-        self.assertIs(self.pool.check_out(), self.workers[-1])
+        old, _ = self.during_a_refresh(expire)
+        self.assertEqual(self.pool.idle, [self.workers[-1]])
+        self.pool.fill()  # the expired ones no longer take up its places
+        self.assertEqual(self.pool.idle, self.workers[-2:])
+        wait_for(lambda: self.living() == self.workers[-2:])
+
+    def test_a_new_ready_worker_is_kept_and_a_cold_one_goes(self):
+        first, second = self.pool.check_out(), self.pool.check_out()
+        first.said_ready = second.said_ready = False
+        self.may_start.clear()
+        self.pool._give_back(first)  # starts a third one, because the second is still busy
+        self.assertTrue(self.is_starting.wait(20))
+        self.pool._give_back(second)
+        self.may_start.set()
+        wait_for(lambda: len(self.workers) == 3 and not self.pool.starting)
+        self.assertEqual(len(self.pool.idle), 2)
+        self.assertIs(self.pool.check_out(), self.workers[2])
+        wait_for(lambda: len(self.living()) == 2)
 
     def test_a_worker_that_comes_back_during_a_start_leaves_no_third_one(self):
         first, second = self.pool.check_out(), self.pool.check_out()

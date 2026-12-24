@@ -548,19 +548,20 @@ class Pool:
         worker = None
         try:
             worker = self._start()
+            self._drop_unusable()  # a worker that expired during the start takes up a place
         except ModelError:
             pass  # logged by _back_off
         finally:
             with self.lock:
                 self.starting -= 1
                 if worker and not self.closed:
-                    usable = [w for w in self.idle if self._usable(w)]
-                    spare = None  # dictations may have taken or returned workers meanwhile
-                    if replaces in self.idle and any(w.warm() for w in usable if w is not replaces):
+                    # Dictations may have taken or returned workers meanwhile.
+                    workers, spare = self.idle + [worker], None
+                    if replaces in workers and any(w.warm() for w in workers if w is not replaces):
                         spare = replaces
-                    elif len(usable) >= self.size:
-                        spare = worker
-                    self.idle = [w for w in self.idle + [worker] if w is not spare]
+                    elif len(workers) > self.size:
+                        spare = sorted(workers, key=not_ready)[-1]
+                    self.idle = [w for w in workers if w is not spare]
                     worker = spare
         if worker:
             in_background(worker.stop)
@@ -1268,8 +1269,8 @@ def segments(text):
         denied = re.match(r"(?i)[\s,]*not ([^,.;]+), (?P<goes_on>but |and |so |because )?", part)
         if denied:  # "sorry, not peanuts, cashews" and "not red, but blue", but "no wait, not too wide, but the colour is wrong"
             denies, said = telling_words(denied.group(1)) - MAY_BE_DROPPED, telling_words(before)
-            same = denies <= said or denies & said and not set(compared_words(denied.group(1))) & PLACE_WORDS
-            if not denied.group("goes_on") or same and not NEGATED.search(before):
+            similar = denies & said and not NEGATED.search(before) and not set(compared_words(denied.group(1))) & PLACE_WORDS
+            if not denied.group("goes_on") or denies <= said or similar:
                 part = part[denied.end(1) + 2:]
         rest.append(part)
     return first + rest[len(first):]
@@ -1292,11 +1293,13 @@ PRONOUNS = {stem(word) for word in "i we you he she it they".split()}
 def drops_an_item(gone, new):
     """Would the new words take the place of more than the last item of a list? "Some butter and two onions, no, three onions"
     leaves the butter there. "Only onions" may replace the whole list."""
+    if "and" not in gone:
+        return False
     # "Carla and I" is a list, "oranges, and it has to rest" and "oranges, and the batter has to rest" are not
     more = any(word == "and" and not cleanup_rules.has_verb(new[i + 1:i + 5])
                and (after not in PRONOUNS or not then or then in PLACE_WORDS | WEEKDAYS)
                for i, (word, after, then) in enumerate(zip(new, new[1:], new[2:] + [""])))
-    if "and" not in gone or more or {"only", "just"} & set(new) and not has_number(new):
+    if more or {"only", "just"} & set(new) and not has_number(new):
         return False
     at = gone.index("and")
     before, last = main_words(gone[:at]), set(main_words(gone[len(gone) - gone[::-1].index("and"):]))
